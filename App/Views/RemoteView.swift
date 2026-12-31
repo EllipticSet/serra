@@ -15,6 +15,7 @@ struct RemoteView: View {
       WhenConnected {
         ScrollView {
           VStack(spacing: 14) {
+            UpdateNotice()
             nowShowing
             if store.isAwake { inputs }
             if isWide {
@@ -75,10 +76,10 @@ struct RemoteView: View {
 
   private var nowShowing: some View {
     VStack(spacing: 2) {
-      Text("On screen").font(.footnote).foregroundStyle(.secondary)
+      Text("On Screen").font(.footnote).foregroundStyle(.secondary)
       Text(store.nowShowing).font(.title3.weight(.semibold)).multilineTextAlignment(.center)
       if store.isScreenOff {
-        Button("Turn Screen On") { store.run("screenOn") }.buttonStyle(.glass).padding(.top, 6)
+        Button("Turn Screen On") { store.run("screenOn") }.buttonStyle(.bordered).padding(.top, 6)
       }
     }
     .accessibilityElement(children: .contain)
@@ -96,6 +97,7 @@ struct RemoteView: View {
           } label: {
             Text(input.title).font(.subheadline.weight(.medium)).lineLimit(1)
               .padding(.horizontal, 14).padding(.vertical, 10)
+              .frame(minHeight: 44)
               .foregroundStyle(isOn ? AnyShapeStyle(.background) : AnyShapeStyle(.primary))
               .background(isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.fill.tertiary), in: .capsule)
               .contentShape(.capsule)
@@ -107,7 +109,7 @@ struct RemoteView: View {
     }
     .scrollIndicators(.hidden)
     // Kept clear of the bar beside the content on iPhone Duo.
-    .clipShape(.rect(cornerRadius: 20))
+    .clipShape(.rect(cornerRadius: Metrics.corner))
   }
 
   @ViewBuilder private var surface: some View {
@@ -160,6 +162,7 @@ struct RemoteView: View {
         store.run("channel", step > 0 ? "up" : "down", quiet: true)
       }
     }
+    .fixedSize(horizontal: false, vertical: true)
   }
 
   private var playback: some View {
@@ -175,6 +178,11 @@ struct RemoteView: View {
     presses += 1
     store.run("playback", .string(command), quiet: true)
   }
+}
+
+/// Shared by every key, tile and card.
+enum Metrics {
+  static let corner: CGFloat = 20
 }
 
 /// One of the remote's keys.
@@ -197,8 +205,8 @@ struct RemoteKey: View {
         .font(.title3)
         .frame(maxWidth: .infinity, minHeight: 52)
         .foregroundStyle(isOn ? AnyShapeStyle(.background) : AnyShapeStyle(.primary))
-        .background(isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.fill.tertiary), in: .rect(cornerRadius: 20))
-        .contentShape(.rect(cornerRadius: 20))
+        .background(isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.fill.tertiary), in: .rect(cornerRadius: Metrics.corner))
+        .contentShape(.rect(cornerRadius: Metrics.corner))
     }
     .buttonStyle(PressedStyle())
     .accessibilityLabel(title)
@@ -230,9 +238,9 @@ private struct Rocker: View {
         .accessibilityHidden(true)
       half(down, -1)
     }
-    .frame(maxWidth: .infinity)
-    .frame(height: 118)
-    .background(.fill.tertiary, in: .rect(cornerRadius: 28))
+    // As tall as the two keys beside it, however large the text.
+    .frame(maxWidth: .infinity, minHeight: 118, maxHeight: .infinity)
+    .background(.fill.tertiary, in: .rect(cornerRadius: Metrics.corner))
   }
 
   private func half(_ side: (LocalizedStringKey, String), _ amount: Int) -> some View {
@@ -290,13 +298,13 @@ private struct Touchpad: View {
 
   var body: some View {
     HStack(spacing: 10) {
-      RoundedRectangle(cornerRadius: 28)
+      RoundedRectangle(cornerRadius: Metrics.corner)
         .fill(.fill.tertiary)
         .overlay {
           Text("Drag to move, tap to click")
             .font(.footnote).foregroundStyle(.secondary)
         }
-        .contentShape(.rect(cornerRadius: 28))
+        .contentShape(.rect(cornerRadius: Metrics.corner))
         .highPriorityGesture(
           DragGesture(minimumDistance: 2)
             .onChanged { drag in
@@ -395,6 +403,7 @@ private struct KeyboardSheet: View {
 private struct MoreKeysSheet: View {
   @Environment(TVStore.self) private var store
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.accessibilityDifferentiateWithoutColor) private var needsNames
   @State private var presses = 0
 
   private let colours: [(LocalizedStringKey, String, Color)] = [
@@ -414,7 +423,12 @@ private struct MoreKeysSheet: View {
           HStack(spacing: 14) {
             ForEach(colours, id: \.1) { name, key, colour in
               Button { press(key) } label: {
-                Capsule().fill(colour.gradient).frame(height: 28).frame(minHeight: 44).contentShape(.rect)
+                VStack(spacing: 4) {
+                  Capsule().fill(colour.gradient).frame(height: 28)
+                  if needsNames { Text(name).font(.footnote) }
+                }
+                .frame(minHeight: 44)
+                .contentShape(.rect)
               }
               .buttonStyle(PressedStyle())
               .accessibilityLabel(name)
@@ -446,7 +460,7 @@ private struct MoreKeysSheet: View {
     Button { press(digit) } label: {
       Text(verbatim: digit).font(.title2.weight(.medium)).monospacedDigit()
         .frame(maxWidth: .infinity, minHeight: 56)
-        .background(.fill.tertiary, in: .rect(cornerRadius: 20))
+        .background(.fill.tertiary, in: .rect(cornerRadius: Metrics.corner))
         .contentShape(.rect)
     }
     .buttonStyle(PressedStyle())

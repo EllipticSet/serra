@@ -11,7 +11,7 @@ struct LockView: View {
       if let problem = lock.problem { Text(problem) }
     } actions: {
       Button("Unlock") { Task { await lock.unlock() } }
-        .buttonStyle(.glassProminent)
+        .buttonStyle(.borderedProminent)
         .controlSize(.large)
     }
     .task(id: scenePhase) {

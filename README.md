@@ -32,7 +32,7 @@ Serra is a native alternative to the web dashboard of [Glasshouse](https://githu
 - **Status**: temperature, processor, memory, Wi-Fi, signal and OLED panel hours
 - **Privacy**: see what is still on, turn it off, and block LG's ad and tracking servers
 - **OLED Care**: screen shift, logo dimming and the Pixel Refresher
-- **Screen saver and updates**: choose the TV's screen saver, and update Glasshouse from the app
+- **Screen saver and updates**: choose the TV's screen saver, see when a new version of Glasshouse is out and install it from the app
 - **Several TVs**: find them on your network and switch between them
 - **App lock**: optional, with Face ID, Touch ID or your iPhone's passcode
 - **Demo TV**: try the app without a TV

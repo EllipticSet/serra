@@ -19,6 +19,8 @@ final class TVStore {
   private(set) var phase = Phase.connecting
   private(set) var stats = JSON.null
   private(set) var caps = JSON.null
+  /// What the TV knows of Glasshouse's releases.
+  private(set) var update = JSON.null
   private(set) var apps: [AppItem] = []
   private(set) var inputs: [AppItem] = []
   private(set) var client: TVClient?
@@ -29,6 +31,8 @@ final class TVStore {
   /// Values just set here, shown until the TV reports them: it answers a few
   /// seconds late, and a control would otherwise jump back.
   private var held: [String: (value: JSON, until: Date)] = [:]
+  /// When `update` was last read, and the version the TV ran then.
+  private var updateRead: (at: Date, version: String?)?
   private let defaults = UserDefaults.standard
 
   init() {
@@ -120,6 +124,8 @@ final class TVStore {
     client = nil
     stats = .null
     caps = .null
+    update = .null
+    updateRead = nil
     apps = []
     inputs = []
     held = [:]
@@ -154,6 +160,7 @@ final class TVStore {
       // Added while locked, it only had its address for a name.
       if let tv = selected, tv.name == tv.host, let name = answer["device"]["name"].string { rename(tv, to: name) }
       if inputs.isEmpty { await loadCatalogue() }
+      if isUpdateStale { await loadUpdate() }
     } catch is CancellationError {
       return
     } catch {
@@ -185,6 +192,44 @@ final class TVStore {
       }
       apps = items(stats["apps"].array, "title").filter { app in !app.id.hasPrefix("com.webos.app.hdmi") }
     }
+  }
+
+  /// The version waiting to be installed.
+  var availableUpdate: String? { isOnline && update["available"].isTrue ? update["latest"].string : nil }
+
+  /// The TV looks for releases about once a day. A new version running means
+  /// one was just installed.
+  private var isUpdateStale: Bool {
+    guard let updateRead else { return true }
+    return Date.now.timeIntervalSince(updateRead.at) > 1800 || updateRead.version != stats["tvwebVersion"].string
+  }
+
+  /// Reads what the TV already knows, without having it ask GitHub.
+  func loadUpdate() async {
+    guard let client, let id = selectedID else { return }
+    updateRead = (.now, stats["tvwebVersion"].string)
+    guard let answer = try? await client.get("/api/update"), isCurrent(client, id) else { return }
+    update = answer
+  }
+
+  /// Has the TV ask GitHub for the latest release.
+  func checkForUpdate() async throws {
+    guard let client, let id = selectedID else { return }
+    let answer = try await client.control("updateCheck", true, timeout: 40)
+    if isCurrent(client, id) { update = answer }
+  }
+
+  func checkAutomatically(_ on: Bool) async throws {
+    guard let client, let id = selectedID else { return }
+    let answer = try await client.control("updateAutoCheck", .bool(on), timeout: 40)
+    if isCurrent(client, id) { update = answer }
+  }
+
+  func installUpdate() async throws {
+    guard let client, let id = selectedID else { return }
+    try await client.control("update", timeout: 180)
+    // Read again once the new version answers.
+    if isCurrent(client, id) { update = .null }
   }
 
   private func isCurrent(_ asked: TVClient, _ id: UUID) -> Bool {

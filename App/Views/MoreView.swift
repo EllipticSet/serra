@@ -40,13 +40,19 @@ struct MoreView: View {
         }
 
         if store.isOnline {
-          Section("Look after it") {
+          Section("Look After It") {
             NavigationLink { PrivacyView() } label: { Label("Privacy", systemImage: "hand.raised.fill") }
             if store.isOLED {
               NavigationLink { OLEDCareView() } label: { Label("OLED Care", systemImage: "sparkles.tv") }
             }
             NavigationLink { ScreenSaverView() } label: { Label("Screen Saver", systemImage: "moon.zzz.fill") }
-            NavigationLink { UpdateView() } label: { Label("Glasshouse Update", systemImage: "arrow.down.circle.fill") }
+            NavigationLink { UpdateView() } label: {
+              LabeledContent {
+                if let version = store.availableUpdate { Text(version) }
+              } label: {
+                Label("Glasshouse Update", systemImage: "arrow.down.circle.fill")
+              }
+            }
             Button("Restart TV…", systemImage: "arrow.clockwise", role: .destructive) { isRestarting = true }
               .disabled(!store.canPower)
               .alert("Restart the TV?", isPresented: $isRestarting) {
@@ -62,7 +68,7 @@ struct MoreView: View {
               NavigationLink { DashboardView(tab: tab, title: title) } label: { Label(title, systemImage: symbol) }
             }
           } header: {
-            Text("Web dashboard")
+            Text("Web Dashboard")
           } footer: {
             Text("Everything else Glasshouse can do, from the TV’s own pages.")
           }

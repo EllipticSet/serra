@@ -14,7 +14,7 @@ struct AdjustView: View {
             sleep
           }
           .disabled(!store.canControl || !store.isAwake)
-          Section("All settings") {
+          Section("All Settings") {
             link("Picture", "photo.tv", .picture)
             link("Sound", "hifispeaker.fill", .sections(["sound", "equaliser"]))
             link("Game", "gamecontroller.fill", .sections(["game"]))
@@ -38,18 +38,18 @@ struct AdjustView: View {
     let state = store.stats["picture"]
     Section {
       if let light = store.reading("backlight", state["backlight"]).double {
-        TVSlider(title: store.isOLED ? Text("OLED light") : Text("Backlight"), value: light, range: 0...100,
+        TVSlider(title: store.isOLED ? Text("OLED Light") : Text("Backlight"), value: light, range: 0...100,
                  low: "sun.min", high: "sun.max.fill") {
           store.run("backlight", .number($0), hold: "backlight")
         }
       }
       let modes = choices(state["modes"].array, id: "value", name: "label")
       if !modes.isEmpty {
-        picker("Picture mode", modes, store.reading("pictureMode", state["mode_raw"]).string ?? "") {
+        picker("Picture Mode", modes, store.reading("pictureMode", state["mode_raw"]).string ?? "") {
           store.run("pictureMode", .string($0), hold: "pictureMode")
         }
       }
-      picker("Energy saving", [
+      picker("Energy Saving", [
         ("auto", String(localized: "Auto")), ("off", String(localized: "Off")), ("min", String(localized: "Minimum")),
         ("med", String(localized: "Medium")), ("max", String(localized: "Maximum")),
       ], store.reading("energySaving", state["energySaving"]).string ?? "off") {
@@ -90,7 +90,7 @@ struct AdjustView: View {
         ("\(count)", Duration.seconds(count * 60).formatted(.units(allowed: [.hours, .minutes], width: .wide)))
       }
       let current = store.reading("sleepTimer", store.stats["sleepTimer"])
-      picker("Sleep timer", [("off", String(localized: "Off"))] + minutes, current.string ?? current.int.map(String.init) ?? "off") {
+      picker("Sleep Timer", [("off", String(localized: "Off"))] + minutes, current.string ?? current.int.map(String.init) ?? "off") {
         store.run("sleepTimer", .string($0), hold: "sleepTimer")
       }
     }

@@ -60,8 +60,8 @@ struct TVSettingsView: View {
 
   private static let headings: [String: LocalizedStringKey] = [
     "mode": "Mode", "aspect": "Aspect", "brightness": "Brightness", "colour": "Colour", "clarity": "Clarity",
-    "motion": "Motion", "whiteBalance": "White balance", "cms": "Colour management", "tuning": "Fine tuning",
-    "avsync": "Audio sync", "equaliser": "Equaliser", "aiPicture": "AI picture", "subtitles": "Subtitles",
+    "motion": "Motion", "whiteBalance": "White Balance", "cms": "Colour Management", "tuning": "Fine Tuning",
+    "avsync": "Audio Sync", "equaliser": "Equaliser", "aiPicture": "AI Picture", "subtitles": "Subtitles",
     "accessibility": "Accessibility", "hdmi1": "HDMI 1", "hdmi2": "HDMI 2", "hdmi3": "HDMI 3", "hdmi4": "HDMI 4",
   ]
 

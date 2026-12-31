@@ -20,7 +20,7 @@ struct WhenConnected<Content: View>: View {
         Text("Check that it’s on, that your iPhone is on the same network, and that Serra may use the local network in Settings › Privacy & Security. A TV that is fully off can’t be switched on from here.")
       } actions: {
         Button("Try Again") { Task { await store.refresh() } }
-          .buttonStyle(.glassProminent)
+          .buttonStyle(.borderedProminent)
       }
     case .passwordNeeded, .tokenNeeded:
       ContentUnavailableView {
@@ -29,7 +29,7 @@ struct WhenConnected<Content: View>: View {
         Text(store.phase == .passwordNeeded ? "Sign in with the password set on its dashboard." : "Enter the token from its config.json.")
       } actions: {
         Button("Unlock") { isSigningIn = true }
-          .buttonStyle(.glassProminent)
+          .buttonStyle(.borderedProminent)
       }
       .sheet(isPresented: $isSigningIn) { UnlockView(asksForToken: store.phase == .tokenNeeded) }
     }

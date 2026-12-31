@@ -91,16 +91,16 @@ struct AppsView: View {
       }
       .frame(maxWidth: .infinity)
       .padding(.horizontal, 8).padding(.vertical, 12)
-      .background(.fill.tertiary, in: .rect(cornerRadius: 20))
+      .background(.fill.tertiary, in: .rect(cornerRadius: Metrics.corner))
       .overlay {
-        if isOn { RoundedRectangle(cornerRadius: 20).strokeBorder(.tint, lineWidth: 2) }
+        if isOn { RoundedRectangle(cornerRadius: Metrics.corner).strokeBorder(.tint, lineWidth: 2) }
       }
       .overlay(alignment: .topTrailing) {
         if !isOn, running.contains(item.id) {
           Circle().fill(.tint).frame(width: 8, height: 8).padding(10)
         }
       }
-      .contentShape(.rect(cornerRadius: 20))
+      .contentShape(.rect(cornerRadius: Metrics.corner))
     }
     .buttonStyle(PressedStyle())
     .accessibilityAddTraits(isOn ? .isSelected : [])

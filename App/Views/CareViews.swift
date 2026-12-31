@@ -46,12 +46,12 @@ struct PrivacyView: View {
         }
         Section {
           let mode = privacy["adblock"]["mode"].string ?? "off"
-          Picker("Block servers", selection: Binding(get: { mode }, set: { new in
+          Picker("Block Servers", selection: Binding(get: { mode }, set: { new in
             change { try await $0.control("setAdBlock", .string(new), timeout: 30) }
           })) {
             Text("Off").tag("off")
-            Text("Ads and tracking").tag("ads")
-            Text("All of LG’s servers").tag("full")
+            Text("Ads and Tracking").tag("ads")
+            Text("All of LG’s Servers").tag("full")
           }
         } footer: {
           Text("Blocking all of LG’s servers also stops its app store and updates.")
@@ -109,13 +109,13 @@ struct OLEDCareView: View {
     let oled = store.stats["oled"], picture = store.stats["picture"]
     Form {
       Section {
-        Toggle("Screen shift", isOn: Binding(
+        Toggle("Screen Shift", isOn: Binding(
           get: {
             let state = store.reading("screenShift", oled["screen_shift"].isNull ? picture["screenShift"] : oled["screen_shift"])
             return state.isTrue || state == "on"
           },
           set: { store.run("screenShift", .bool($0), hold: "screenShift") }))
-        Picker("Logo dimming", selection: Binding(
+        Picker("Logo Dimming", selection: Binding(
           get: { store.reading("logoDimming", oled["logo_dimming"].isNull ? picture["logoLuminanceAdjust"] : oled["logo_dimming"]).string ?? "off" },
           set: { store.run("logoDimming", .string($0), hold: "logoDimming") })) {
           Text("Off").tag("off")
@@ -228,17 +228,17 @@ struct ScreenSaverView: View {
 
 struct UpdateView: View {
   @Environment(TVStore.self) private var store
-  @State private var update: JSON?
   @State private var isBusy = false
   @State private var isInstalling = false
   @State private var note: String?
 
   var body: some View {
+    let update = store.update
     Form {
       Section {
-        LabeledContent("Installed", value: update?["installed"].string ?? store.caps["version"].string ?? "–")
-        if let latest = update?["latest"].string { LabeledContent("Latest", value: latest) }
-        if update?["available"].isTrue == true {
+        LabeledContent("Installed", value: update["installed"].string ?? store.caps["version"].string ?? "–")
+        if let latest = update["latest"].string { LabeledContent("Latest", value: latest) }
+        if update["available"].isTrue {
           Button("Install Update…") { isInstalling = true }
             .alert("Install the update?", isPresented: $isInstalling) {
               Button("Install") { install() }
@@ -256,38 +256,81 @@ struct UpdateView: View {
       } footer: {
         if let note { Text(note) } else { Text("The TV asks GitHub for the latest version.") }
       }
-      if let notes = update?["notes"].string, update?["available"].isTrue == true {
-        Section("What’s new") { Text(notes).font(.callout) }
+      if !update["autoCheck"].isNull {
+        Section {
+          Toggle("Check Automatically", isOn: Binding(get: { store.update["autoCheck"].isTrue }, set: { on in
+            run { try await store.checkAutomatically(on) }
+          }))
+        } footer: {
+          Text("The TV looks for new versions by itself, and Serra tells you when there’s one.")
+        }
+      }
+      if let notes = update["notes"].string, update["available"].isTrue {
+        Section("What’s New") { Text(notes).font(.callout) }
       }
     }
     .disabled(isBusy || !store.canControl)
     .navigationTitle("Glasshouse Update")
     .navigationBarTitleDisplayMode(.inline)
-    .task { update = try? await store.client?.get("/api/update") }
+    .task { await store.loadUpdate() }
   }
 
   private func check() {
-    run { client in
-      update = try await client.control("updateCheck", true, timeout: 40)
-      if update?["available"].isTrue != true { note = String(localized: "You have the latest version.") }
+    run {
+      try await store.checkForUpdate()
+      if !store.update["available"].isTrue { note = String(localized: "You have the latest version.") }
     }
   }
 
   private func install() {
-    run { client in
-      try await client.control("update", timeout: 180)
+    run {
+      try await store.installUpdate()
       note = String(localized: "Installed. Glasshouse is restarting.")
-      update = nil
     }
   }
 
-  private func run(_ work: @escaping (TVClient) async throws -> Void) {
-    guard let client = store.client else { return }
+  private func run(_ work: @escaping () async throws -> Void) {
     isBusy = true
     note = nil
     Task {
-      do { try await work(client) } catch { store.failure = error.localizedDescription }
+      do { try await work() } catch { store.failure = error.localizedDescription }
       isBusy = false
+    }
+  }
+}
+
+/// Tells of a new Glasshouse version until it is installed or put away.
+struct UpdateNotice: View {
+  @Environment(TVStore.self) private var store
+  /// The TV and version put away, so the next one shows again.
+  @AppStorage("hiddenUpdate") private var hidden = ""
+
+  var body: some View {
+    if let version = store.availableUpdate, let id = store.selectedID, hidden != "\(id) \(version)" {
+      HStack(spacing: 0) {
+        NavigationLink { UpdateView() } label: {
+          HStack(spacing: 12) {
+            Image(systemName: "arrow.down.circle.fill").font(.title2).foregroundStyle(.tint)
+              .accessibilityHidden(true)
+            VStack(alignment: .leading) {
+              Text("Update Available").font(.subheadline.weight(.semibold))
+              Text("Glasshouse \(version)").font(.footnote).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+          }
+          .padding(.leading, 14).padding(.vertical, 8)
+          .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        Button("Hide", systemImage: "xmark") { withAnimation(.spring) { hidden = "\(id) \(version)" } }
+          .labelStyle(.iconOnly)
+          .font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+          .frame(minWidth: 44, minHeight: 44)
+          .contentShape(.rect)
+          .buttonStyle(.plain)
+      }
+      .background(.tint.opacity(0.12), in: .rect(cornerRadius: Metrics.corner))
     }
   }
 }

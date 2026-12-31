@@ -20,6 +20,7 @@ struct ContentView: View {
           Tab("Adjust", systemImage: "slider.horizontal.3") { AdjustView() }
           Tab("Status", systemImage: "gauge.with.dots.needle.50percent") { StatusView() }
           Tab("More", systemImage: "ellipsis") { MoreView() }
+            .badge(store.availableUpdate == nil ? 0 : 1)
         }
       }
     }

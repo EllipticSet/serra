@@ -29,19 +29,19 @@ struct StatusView: View {
             .listRowBackground(Color.clear)
           }
 
-          Section("On screen") {
+          Section("On Screen") {
             LabeledContent("Showing", value: store.nowShowing)
             row("Signal", store.stats["signal"].string)
-            row("Dynamic range", store.stats["picture"]["dynamicRange"].string)
-            row("Refresh rate", store.stats["screen_refresh_hz"].double.map { "\($0.formatted(.number.precision(.fractionLength(0...2)))) Hz" })
-            row("Audio format", store.stats["sound"]["input"]["codec"].string)
+            row("Dynamic Range", store.stats["picture"]["dynamicRange"].string)
+            row("Refresh Rate", store.stats["screen_refresh_hz"].double.map { "\($0.formatted(.number.precision(.fractionLength(0...2)))) Hz" })
+            row("Audio Format", store.stats["sound"]["input"]["codec"].string)
           }
 
           if store.isOLED {
             let oled = store.stats["oled"]
-            Section("OLED panel") {
-              row("Hours of use", hours(oled["panel_hours"]))
-              row("Next automatic compensation", hours(oled["hours_until_comp"]))
+            Section("OLED Panel") {
+              row("Hours of Use", hours(oled["panel_hours"]))
+              row("Next Automatic Compensation", hours(oled["hours_until_comp"]))
               row("Next Pixel Refresher", hours(oled["hours_until_refresher"]))
               row("Compensation", oled["comp_status_label"].string)
             }
@@ -52,11 +52,11 @@ struct StatusView: View {
             row("webOS", store.stats["system"]["webos"].string)
             row("Firmware", store.stats["system"]["firmware"].string)
             row("Glasshouse", store.stats["tvwebVersion"].string)
-            row("On for", store.stats["uptime"].double.map {
+            row("On For", store.stats["uptime"].double.map {
               Duration.seconds($0).formatted(.units(allowed: [.days, .hours, .minutes], width: .abbreviated, maximumUnitCount: 2))
             })
-            row("Storage health", store.stats["emmc"]["health"].string)
-            row("Remote battery", store.stats["remote"]["battery"].double.map { ($0 / 100).formatted(.percent.precision(.fractionLength(0))) })
+            row("Storage Health", store.stats["emmc"]["health"].string)
+            row("Remote Battery", store.stats["remote"]["battery"].double.map { ($0 / 100).formatted(.percent.precision(.fractionLength(0))) })
             row("Address", store.stats["address"].string)
           }
 
@@ -85,7 +85,7 @@ struct StatusView: View {
       ProgressView(value: min(max(fraction, 0), 1)).accessibilityHidden(true)
     }
     .padding(16)
-    .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 22))
+    .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: Metrics.corner))
     .accessibilityElement(children: .combine)
   }
 }

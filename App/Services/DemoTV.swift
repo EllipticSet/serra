@@ -41,6 +41,14 @@ actor DemoTV {
   private var adBlock = "off"
   private var acr = true
   private var saver = "stock"
+  /// One release behind, to show how an update looks.
+  private var version = "0.202.0"
+  private let latest = "0.203.0"
+  private var autoCheck = true
+  private var update: JSON {
+    ["ok": true, "installed": .string(version), "latest": .string(latest), "available": .bool(version != latest), "autoCheck": .bool(autoCheck),
+     "notes": .string(String(localized: "A pretend update, to see how one is installed."))]
+  }
 
   private var rows: [JSON] = [
     ["id": "contrast", "section": "picture", "group": "brightness", "type": "number", "title": "Contrast", "desc": "How bright the brightest parts are.", "value": 85, "min": 0, "max": 100],
@@ -70,7 +78,7 @@ actor DemoTV {
   func get(_ path: String, query: [String: String]) -> JSON {
     switch path {
     case "/api/caps":
-      return ["ok": true, "version": "0.202.0", "allowControl": true, "allowPower": true, "pointer": true]
+      return ["ok": true, "version": .string(version), "allowControl": true, "allowPower": true, "pointer": true]
     case "/api/stats":
       return stats
     case "/api/home/catalogue":
@@ -107,7 +115,7 @@ actor DemoTV {
       return ["ok": true, "writable": true, "available": true, "current": .string(saver),
               "modes": .array(modes.map { ["id": .string($0.0), "label": .string($0.1), "available": true] })]
     case "/api/update":
-      return ["ok": true, "installed": "0.202.0", "available": false, "state": "idle"]
+      return update
     default:
       return ["ok": false]
     }
@@ -128,6 +136,13 @@ actor DemoTV {
     guard path == "/api/control" else { return ["ok": true] }
     let value = body["value"]
     switch body["action"].string {
+    case "updateCheck": return update
+    case "updateAutoCheck":
+      autoCheck = value.isTrue
+      return update
+    case "update":
+      version = latest
+      stats["tvwebVersion"] = .string(version)
     case "volume": stats["volume"] = value
     case "volumeStep": stats["volume"] = .number(min(100, max(0, (stats["volume"].double ?? 0) + (value.double ?? 0))))
     case "mute": stats["muted"] = value

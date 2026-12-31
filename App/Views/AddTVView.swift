@@ -3,12 +3,13 @@ import SwiftUI
 struct WelcomeView: View {
   @Environment(TVStore.self) private var store
   @State private var isAdding = false
+  @ScaledMetric(relativeTo: .largeTitle) private var symbolSize = 64
 
   var body: some View {
     ScrollView {
       VStack(spacing: 20) {
         Image(systemName: "av.remote.fill")
-          .font(.system(size: 64))
+          .font(.system(size: symbolSize))
           .foregroundStyle(.tint)
           .padding(.top, 80)
           .accessibilityHidden(true)
@@ -84,7 +85,7 @@ struct AddTVView: View {
             Button("Search Again", systemImage: "arrow.clockwise") { scanID += 1 }
           }
         } header: {
-          Text("On this network")
+          Text("On This Network")
         } footer: {
           if !isScanning, found.isEmpty {
             Text("No TV found. Check that it’s on, that Glasshouse is running, and that Serra may use the local network in Settings › Privacy & Security.")
@@ -107,7 +108,7 @@ struct AddTVView: View {
           }
           .disabled(TVAddress(address) == nil || isChecking)
         } header: {
-          Text("Or type its address")
+          Text("Or Type Its Address")
         } footer: {
           if let problem {
             Text(problem).foregroundStyle(.red)

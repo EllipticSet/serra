@@ -23,7 +23,7 @@ struct DashboardView: View {
               } description: {
                 Text(problem)
               } actions: {
-                Button("Try Again") { reload() }.buttonStyle(.glassProminent)
+                Button("Try Again") { reload() }.buttonStyle(.borderedProminent)
               }
               .background(.background)
             } else if isLoading {
