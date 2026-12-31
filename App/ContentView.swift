@@ -7,6 +7,8 @@ struct ContentView: View {
   @Environment(AppUpdate.self) private var update
   @Environment(\.scenePhase) private var scenePhase
   @State private var screen = Screen.remote
+  /// Whether More has yet to open Glasshouse Update.
+  @State private var opensUpdate = false
 
   private enum Screen: CaseIterable {
     case remote, apps, adjust, status, more
@@ -43,9 +45,11 @@ struct ContentView: View {
           case .apps: AppsView()
           case .adjust: AdjustView()
           case .status: StatusView()
-          case .more: MoreView()
+          case .more: MoreView(opensUpdate: $opensUpdate)
           }
         }
+        .environment(\.opensUpdate, $opensUpdate)
+        .onChange(of: opensUpdate) { _, opens in if opens { screen = .more } }
       }
     }
     .task(id: PollKey(tv: store.selectedID, active: isInUse)) {

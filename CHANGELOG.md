@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.1
+
+### Added
+- **Inputs**: a gallery of icons to choose from for each input, in the style of the standard one. You can still choose a picture instead.
+
+### Changed
+- **Remote**: the notice of a Glasshouse update now opens its page in More.
+
+### Fixed
+- Going back from a page to its list, with a swipe or the Back button, is animated to the end instead of jumping.
+- **iPhone Duo**: fully open, the tabs' column narrows and widens smoothly when a page opens or closes beside its list.
+- **iPhone Duo**: closing a page beside its list keeps the list at the item you opened, instead of going back to the top.
+
 ## 1.0
 
 First release.

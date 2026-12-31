@@ -170,6 +170,71 @@ private struct InputRow: View {
   }
 }
 
+/// An icon to give an input, drawn as its standard one is.
+private struct InputIcon: Identifiable, Hashable {
+  let symbol: String
+  let name: String
+  var id: String { symbol }
+
+  static let all = [
+    InputIcon(symbol: "cable.connector", name: String(localized: "Cable")),
+    InputIcon(symbol: "cable.coaxial", name: String(localized: "Antenna Cable")),
+    InputIcon(symbol: "antenna.radiowaves.left.and.right", name: String(localized: "Antenna")),
+    InputIcon(symbol: "tv", name: String(localized: "TV")),
+    InputIcon(symbol: "play.tv", name: String(localized: "Streaming")),
+    InputIcon(symbol: "mediastick", name: String(localized: "Media Stick")),
+    InputIcon(symbol: "gamecontroller", name: String(localized: "Game Controller")),
+    InputIcon(symbol: "arcade.stick.console", name: String(localized: "Arcade Console")),
+    InputIcon(symbol: "desktopcomputer", name: String(localized: "Desktop Computer")),
+    InputIcon(symbol: "laptopcomputer", name: String(localized: "Laptop")),
+    InputIcon(symbol: "pc", name: String(localized: "PC")),
+    InputIcon(symbol: "server.rack", name: String(localized: "Server")),
+    InputIcon(symbol: "externaldrive", name: String(localized: "Drive")),
+    InputIcon(symbol: "opticaldisc", name: String(localized: "Disc Player")),
+    InputIcon(symbol: "recordingtape", name: String(localized: "Tape Recorder")),
+    InputIcon(symbol: "film", name: String(localized: "Film")),
+    InputIcon(symbol: "videoprojector", name: String(localized: "Projector")),
+    InputIcon(symbol: "hifispeaker", name: String(localized: "Speaker")),
+    InputIcon(symbol: "hifireceiver", name: String(localized: "Receiver")),
+    InputIcon(symbol: "music.note", name: String(localized: "Music")),
+    InputIcon(symbol: "radio", name: String(localized: "Radio")),
+    InputIcon(symbol: "camera", name: String(localized: "Camera")),
+    InputIcon(symbol: "photo", name: String(localized: "Photos")),
+    InputIcon(symbol: "globe", name: String(localized: "Web")),
+    InputIcon(symbol: "sportscourt", name: String(localized: "Sports")),
+    InputIcon(symbol: "sofa", name: String(localized: "Living Room")),
+    InputIcon(symbol: "popcorn", name: String(localized: "Popcorn")),
+    InputIcon(symbol: "star", name: String(localized: "Favorite")),
+  ]
+}
+
+/// The icons to choose from, with the chosen one outlined.
+private struct IconGallery: View {
+  @Binding var chosen: InputIcon?
+  @ScaledMetric(relativeTo: .title2) private var side = 48
+
+  var body: some View {
+    LazyVGrid(columns: [GridItem(.adaptive(minimum: side), spacing: 8)], spacing: 8) {
+      ForEach(InputIcon.all) { icon in
+        let isChosen = icon == chosen
+        Button { chosen = icon } label: {
+          Image(systemName: icon.symbol).font(.title2).foregroundStyle(.tint)
+            .frame(maxWidth: .infinity, minHeight: side)
+            .background(.fill.tertiary, in: .rect(cornerRadius: 12))
+            .overlay {
+              if isChosen { RoundedRectangle(cornerRadius: 12).strokeBorder(.tint, lineWidth: 2) }
+            }
+            .contentShape(.rect(cornerRadius: 12))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(icon.name)
+        .accessibilityAddTraits(isChosen ? .isSelected : [])
+      }
+    }
+    .padding(.vertical, 4)
+  }
+}
+
 /// One input's name and picture, and whether it is offered.
 private struct InputEditor: View {
   @Environment(TVStore.self) private var store
@@ -181,6 +246,7 @@ private struct InputEditor: View {
   @State private var isShown: Bool
   @State private var picked: PhotosPickerItem?
   @State private var newPicture: UIImage?
+  @State private var newIcon: InputIcon?
   @State private var isPictureRemoved = false
   @State private var problem: String?
   @State private var isBusy = false
@@ -226,11 +292,15 @@ private struct InputEditor: View {
       }
       .task(id: picked) {
         guard let picked else { return }
-        if let data = try? await picked.loadTransferable(type: Data.self), let image = UIImage(data: data) {
+        let data = try? await picked.loadTransferable(type: Data.self)
+        // An icon may have been chosen meanwhile.
+        guard !Task.isCancelled else { return }
+        if let data, let image = UIImage(data: data) {
           newPicture = image
+          newIcon = nil
           isPictureRemoved = false
           problem = nil
-        } else if !Task.isCancelled {
+        } else {
           problem = String(localized: "That picture couldn’t be opened.")
         }
       }
@@ -242,7 +312,9 @@ private struct InputEditor: View {
       HStack {
         Spacer()
         Group {
-          if let newPicture {
+          if let newIcon {
+            Image(systemName: newIcon.symbol).font(.largeTitle).foregroundStyle(.tint).accessibilityLabel(newIcon.name)
+          } else if let newPicture {
             Image(uiImage: newPicture).resizable().scaledToFit().clipShape(.rect(cornerRadius: 16)).accessibilityHidden(true)
           } else {
             TVImage(address: isPictureRemoved ? nil : tile.picture, corner: 16) {
@@ -253,18 +325,26 @@ private struct InputEditor: View {
         .frame(width: 88, height: 88)
         Spacer()
       }
+      IconGallery(chosen: Binding(get: { newIcon }, set: { icon in
+        newIcon = icon
+        picked = nil
+        newPicture = nil
+        isPictureRemoved = false
+        problem = nil
+      }))
       PhotosPicker(selection: $picked, matching: .images) { Label("Choose Picture…", systemImage: "photo.badge.plus") }
-      if newPicture != nil || (tile.picture != nil && !isPictureRemoved) {
+      if newIcon != nil || newPicture != nil || (tile.picture != nil && !isPictureRemoved) {
         Button("Use the Standard Icon", systemImage: "arrow.uturn.backward") {
           picked = nil
           newPicture = nil
+          newIcon = nil
           isPictureRemoved = tile.picture != nil
         }
       }
     } header: {
       Text("Icon")
     } footer: {
-      Text("The picture is kept on the TV, and Glasshouse Home shows it too.")
+      Text("Your choice is kept on the TV, and Glasshouse Home shows it too.")
     }
   }
 
@@ -280,7 +360,10 @@ private struct InputEditor: View {
     Task {
       do {
         if !patch.isEmpty { try await client.post("/api/home/layout", .object(patch)) }
-        if let newPicture {
+        if let newIcon {
+          guard let png = IconPicture.png(of: newIcon.symbol) else { throw TVError.refused(String(localized: "That picture couldn’t be opened.")) }
+          try await client.uploadPicture(png, name: tile.pictureName)
+        } else if let newPicture {
           guard let png = Self.icon(newPicture) else { throw TVError.refused(String(localized: "That picture couldn’t be opened.")) }
           try await client.uploadPicture(png, name: tile.pictureName)
         } else if isPictureRemoved {

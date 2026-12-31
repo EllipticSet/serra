@@ -3,6 +3,8 @@ import SwiftUI
 struct MoreView: View {
   @Environment(TVStore.self) private var store
   @Environment(AppLock.self) private var lock
+  /// Set from another tab to have Glasshouse Update opened here.
+  @Binding var opensUpdate: Bool
   @State private var isAdding = false
   @State private var isRestarting = false
   @State private var editing: SavedTV?
@@ -155,6 +157,11 @@ struct MoreView: View {
       case .ambient: AmbientView()
       case .dashboard(let tab): DashboardView(tab: tab, title: Self.dashboard.first { $0.0 == tab }?.1 ?? "Web Dashboard")
       }
+    }
+    .onChange(of: opensUpdate, initial: true) { _, opens in
+      guard opens else { return }
+      page = .update
+      opensUpdate = false
     }
     .sheet(isPresented: $isAdding) { AddTVView() }
     .sheet(item: $editing) { EditTVView(tv: $0) }

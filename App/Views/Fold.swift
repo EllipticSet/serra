@@ -51,6 +51,12 @@ struct ListAndPage<Page: Hashable, Rows: View, Detail: View>: View {
   var opensFirst = false
   @ViewBuilder var list: (Binding<Page?>) -> Rows
   @ViewBuilder var detail: (Page) -> Detail
+  /// The open page as the stack keeps it. It has to be the stack's own state:
+  /// through a binding made on each update, going back isn't animated.
+  @State private var path: [Page] = []
+  /// The page last open beside the list, for the list that takes its place to
+  /// start from: it is a new one, and would start from its top.
+  @State private var last: Page?
   @State private var isFolded = false
   /// The pose iPhone Duo has settled in. While it opens or closes, the bars
   /// leave out the buttons of a page that appears meanwhile. So the columns
@@ -74,14 +80,30 @@ struct ListAndPage<Page: Hashable, Rows: View, Detail: View>: View {
       } else {
         // Not a split view's own single column, which leaves an empty page
         // under the open one when iPhone Duo closes.
-        NavigationStack(path: Binding<[Page]>(get: { isRegular ? [] : page.map { [$0] } ?? [] },
-                                              set: { if !isRegular { page = $0.last } })) {
-          list($page)
-            .navigationDestination(for: Page.self) { page in
-              PerTV { detail(page) }.navigationBarBackButtonHidden(!isSettled)
-            }
+        NavigationStack(path: $path) {
+          ScrollViewReader { rows in
+            list($page)
+              .navigationDestination(for: Page.self) { page in
+                PerTV { detail(page) }.navigationBarBackButtonHidden(!isSettled)
+              }
+              .onAppear {
+                guard let last else { return }
+                rows.scrollTo(last, anchor: .center)
+                // On the way back from a page, that is still the open one here.
+                if page == nil { self.last = nil }
+              }
+          }
         }
       }
+    }
+    .onChange(of: path) { _, new in
+      if !isRegular { page = new.last } else if let new = new.last { page = new }
+    }
+    // Back at the list, which from now on keeps its own place.
+    .onChange(of: page) { if page == nil, !isRegular { last = nil } }
+    .onChange(of: isRegular ? nil : page, initial: true) { _, open in
+      let new = open.map { [$0] } ?? []
+      if path != new { path = new }
     }
     .onGeometryChange(for: Bool.self) { proxy in
       guard #available(iOS 27.1, *) else { return false }
@@ -101,6 +123,7 @@ struct ListAndPage<Page: Hashable, Rows: View, Detail: View>: View {
         list(Binding(get: { shown }, set: { page = $0 }))
           // The row just chosen, where the list had all the room before.
           .onAppear { if let page { rows.scrollTo(page, anchor: .center) } }
+          .onChange(of: page, initial: true) { if let page { last = page } }
       }
       .toolbar(removing: .sidebarToggle)
       // Wide enough for its rows beside the tabs too. The fold still halves it.
@@ -168,23 +191,15 @@ struct Tabs<Screen: Hashable & CaseIterable, Row: View, Content: View>: View whe
     let isOpen = isWideAndFlat && horizontalSize == .regular && verticalSize == .regular
     HStack(spacing: 0) {
       if isOpen {
-        List(selection: Binding<Screen?>(get: { screen }, set: { if let new = $0 { screen = new } })) {
-          ForEach(Screen.allCases, id: \.self) { screen in
-            label(screen).badge(badge(screen)).tag(screen)
-              .fontWeight(screen == self.screen ? .semibold : .regular)
-              .listRowInsets(EdgeInsets(top: 0, leading: 12, bottom: 0, trailing: 12))
-              .listRowSeparator(.hidden)
-              .listRowBackground(Capsule().fill(screen == self.screen ? AnyShapeStyle(.fill.secondary) : AnyShapeStyle(.clear)))
+        // The screen beside it takes its final size at once, and only the
+        // column moves, over it. Resized on every frame, the screen would
+        // stutter and its bar's buttons jump from one side to another.
+        Color(.systemGroupedBackground).ignoresSafeArea()
+          .frame(width: columnWidth)
+          .overlay(alignment: .leading) {
+            column.frame(width: columnWidth).animation(.spring, value: columnWidth)
           }
-        }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
-        .scrollBounceBehavior(.basedOnSize)
-        .contentMargins(.horizontal, 10, for: .scrollContent)
-        .contentMargins(.top, 24, for: .scrollContent)
-        .background(Color(.systemGroupedBackground))
-        .overlay(alignment: .trailing) { Divider().ignoresSafeArea() }
-        .frame(width: split.contains(screen) ? min(narrow, 260) : 280)
+          .zIndex(1)
       }
       TabView(selection: $screen) {
         ForEach(Screen.allCases, id: \.self) { screen in
@@ -202,11 +217,31 @@ struct Tabs<Screen: Hashable & CaseIterable, Row: View, Content: View>: View whe
         }
       }
     }
-    .animation(.spring, value: split.contains(screen))
     .onGeometryChange(for: Bool.self) { proxy in
       guard #available(iOS 27.1, *) else { return false }
       return proxy.size.width > proxy.size.height && proxy.reservedRegions(kind: .division).isEmpty
     } action: { isWideAndFlat = $0 }
+  }
+
+  private var columnWidth: CGFloat { split.contains(screen) ? min(narrow, 260) : 280 }
+
+  private var column: some View {
+    List(selection: Binding<Screen?>(get: { screen }, set: { if let new = $0 { screen = new } })) {
+      ForEach(Screen.allCases, id: \.self) { screen in
+        label(screen).badge(badge(screen)).tag(screen)
+          .fontWeight(screen == self.screen ? .semibold : .regular)
+          .listRowInsets(EdgeInsets(top: 0, leading: 12, bottom: 0, trailing: 12))
+          .listRowSeparator(.hidden)
+          .listRowBackground(Capsule().fill(screen == self.screen ? AnyShapeStyle(.fill.secondary) : AnyShapeStyle(.clear)))
+      }
+    }
+    .listStyle(.plain)
+    .scrollContentBackground(.hidden)
+    .scrollBounceBehavior(.basedOnSize)
+    .contentMargins(.horizontal, 10, for: .scrollContent)
+    .contentMargins(.top, 24, for: .scrollContent)
+    .background(Color(.systemGroupedBackground))
+    .overlay(alignment: .trailing) { Divider().ignoresSafeArea() }
   }
 }
 
