@@ -218,12 +218,15 @@ final class TVStore {
   /// Opens an app or switches to an input, as its tile on Glasshouse Home does.
   func open(_ item: AppItem) {
     guard let client else { return }
-    let isInput = item.input != nil
     Task {
-      let tile: JSON = ["kind": isInput ? "dev" : "app", "id": .string(item.id)]
+      let tile: JSON = ["kind": item.input == nil ? "app" : "dev", "id": .string(item.id)]
       if (try? await client.post("/api/home/open", tile)) == nil {
         // A TV without Glasshouse Home, or an app it doesn't list.
-        await send(isInput ? "input" : "launchApp", .string(item.id == "tv" ? "livetv" : item.id))
+        if let port = item.input {
+          await send("input", .string(port == "tv" ? "livetv" : port))
+        } else {
+          await send("launchApp", .string(item.id))
+        }
       }
       await refresh()
     }

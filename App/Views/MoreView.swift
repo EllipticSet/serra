@@ -83,9 +83,21 @@ struct MoreView: View {
         }
 
         Section {
+          VStack(alignment: .leading, spacing: 6) {
+            Label("Made possible by Glasshouse", systemImage: "heart.fill").font(.headline)
+            Text("Serra wouldn’t exist without Glasshouse, the open source project by Rory Gallagher and its contributors that gives you back control of your LG TV. Thank you!")
+              .font(.subheadline).foregroundStyle(.secondary)
+          }
+          .padding(.vertical, 4)
+          .accessibilityElement(children: .combine)
+          Link(destination: URL(string: "https://github.com/rorygallagher2024/glasshouse")!) {
+            Label("Glasshouse on GitHub", systemImage: "chevron.left.forwardslash.chevron.right")
+          }
           Link(destination: URL(string: "https://rorygallagher2024.github.io/glasshouse/")!) {
             Label("Glasshouse Guide", systemImage: "safari")
           }
+        } header: {
+          Text("Thanks")
         } footer: {
           Text("Serra is an independent app. It isn’t made by the Glasshouse project or by LG.")
         }

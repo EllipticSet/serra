@@ -19,6 +19,9 @@ Control your LG TV from your iPhone over your home network: use the remote, open
 
 Serra is a native alternative to the web dashboard of [Glasshouse](https://github.com/rorygallagher2024/glasshouse), which must already be installed on the TV.
 
+> [!NOTE]
+> **Serra wouldn't exist without [Glasshouse](https://github.com/rorygallagher2024/glasshouse)**, the open source project by Rory Gallagher and its contributors that does the real work on the TV. If you like Serra, give Glasshouse a star first.
+
 > This is an independent project, not affiliated with LG Electronics or the Glasshouse project.
 
 ## Features
@@ -167,7 +170,7 @@ For problems with Glasshouse itself, see its [documentation](https://rorygallagh
 
 ## Acknowledgements
 
-Serra relies on [Glasshouse](https://github.com/rorygallagher2024/glasshouse) by Rory Gallagher, released under the MIT License. Many thanks to its contributors and to the webOS Homebrew community.
+Serra wouldn't exist without [Glasshouse](https://github.com/rorygallagher2024/glasshouse) by Rory Gallagher, released under the MIT License. Many thanks to its contributors and to the webOS Homebrew community.
 
 <details>
 <summary>Disclaimer</summary>
