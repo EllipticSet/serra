@@ -198,16 +198,19 @@ struct WatchHistory {
 
   /// Today by the hour, or the last days one by one, in this iPhone's time zone.
   func bars(days: Int, now: Date = .now) -> [Bar] {
-    let calendar = Calendar.current, today = calendar.startOfDay(for: now)
-    let unit: Calendar.Component = days == 1 ? .hour : .day
-    var grouped: [Date: [String: Double]] = [:]
-    for (hour, seconds) in hours {
-      guard let start = calendar.dateInterval(of: unit, for: hour)?.start else { continue }
-      grouped[start, default: [:]].merge(seconds, uniquingKeysWith: +)
+    let calendar = Calendar.current
+    guard days > 1 else {
+      // 23 or 25 hours when the clocks change.
+      guard let today = calendar.dateInterval(of: .day, for: now) else { return [] }
+      return stride(from: today.start, to: today.end, by: 3600).map { start in
+        let hour = start..<min(start + 3600, today.end)
+        return Bar(date: start, seconds: Self.sum(hours.filter { hour.contains($0.key) }.values))
+      }
     }
-    let starts: [Date] = days == 1
-      ? (0..<24).compactMap { calendar.date(byAdding: .hour, value: $0, to: today) }
-      : (0..<days).reversed().compactMap { calendar.date(byAdding: .day, value: -$0, to: today) }
-    return starts.map { Bar(date: $0, seconds: grouped[$0] ?? [:]) }
+    var grouped: [Date: [String: Double]] = [:]
+    for (hour, seconds) in hours { grouped[calendar.startOfDay(for: hour), default: [:]].merge(seconds, uniquingKeysWith: +) }
+    let today = calendar.startOfDay(for: now)
+    return (0..<days).reversed().compactMap { calendar.date(byAdding: .day, value: -$0, to: today) }
+      .map { Bar(date: $0, seconds: grouped[$0] ?? [:]) }
   }
 }
