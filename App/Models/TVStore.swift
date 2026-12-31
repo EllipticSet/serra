@@ -1,0 +1,267 @@
+import SwiftUI
+
+/// The TVs the user added, and the live state of the one in use.
+@MainActor @Observable
+final class TVStore {
+  enum Phase: Equatable {
+    case connecting, online, unreachable, passwordNeeded, tokenNeeded
+  }
+
+  struct AppItem: Identifiable, Hashable {
+    let id: String
+    let title: String
+    /// The port it is on, for an input: several devices share one behind a receiver.
+    var input: String?
+  }
+
+  private(set) var tvs: [SavedTV]
+  private(set) var selectedID: UUID?
+  private(set) var phase = Phase.connecting
+  private(set) var stats = JSON.null
+  private(set) var caps = JSON.null
+  private(set) var apps: [AppItem] = []
+  private(set) var inputs: [AppItem] = []
+  private(set) var client: TVClient?
+  private(set) var pointer: PointerLink?
+  /// The last command the TV refused, shown as an alert.
+  var failure: String?
+
+  /// Values just set here, shown until the TV reports them: it answers a few
+  /// seconds late, and a control would otherwise jump back.
+  private var held: [String: (value: JSON, until: Date)] = [:]
+  private let defaults = UserDefaults.standard
+
+  init() {
+    tvs = (defaults.data(forKey: "tvs")).flatMap { try? JSONDecoder().decode([SavedTV].self, from: $0) } ?? []
+    selectedID = defaults.string(forKey: "selectedTV").flatMap(UUID.init)
+    if !tvs.contains(where: { $0.id == selectedID }) { selectedID = tvs.first?.id }
+    connect()
+  }
+
+  var selected: SavedTV? { tvs.first { $0.id == selectedID } }
+  var isOnline: Bool { phase == .online }
+  var canControl: Bool { isOnline && caps["allowControl"].bool != false }
+  var canPower: Bool { canControl && caps["allowPower"].bool != false }
+
+  // MARK: TVs
+
+  func add(_ tv: SavedTV, credentials: TVCredentials = TVCredentials()) {
+    var tv = tv
+    // The same TV again, such as with a new token, takes its old entry's place.
+    if let old = tvs.firstIndex(where: { $0.address == tv.address }) {
+      tv.id = tvs[old].id
+      tvs[old] = tv
+    } else {
+      tvs.append(tv)
+    }
+    Keychain.save(credentials, for: tv.id)
+    selectedID = tv.id
+    persist()
+    connect()
+  }
+
+  func select(_ tv: SavedTV) {
+    guard tv.id != selectedID else { return }
+    selectedID = tv.id
+    persist()
+    connect()
+  }
+
+  func remove(_ tv: SavedTV) {
+    tvs.removeAll { $0.id == tv.id }
+    Keychain.delete(tv.id)
+    if selectedID == tv.id {
+      selectedID = tvs.first?.id
+      connect()
+    }
+    persist()
+  }
+
+  func rename(_ tv: SavedTV, to name: String) {
+    let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !name.isEmpty, let index = tvs.firstIndex(where: { $0.id == tv.id }) else { return }
+    tvs[index].name = name
+    persist()
+  }
+
+  func signIn(password: String) async throws {
+    guard let client, let tv = selected else { return }
+    var credentials = client.credentials
+    credentials.signInKey = try await client.signIn(password: password)
+    use(credentials, for: tv)
+  }
+
+  /// Keeps the token only once the TV has accepted it.
+  func useToken(_ token: String) async throws {
+    guard var asked = client, let tv = selected else { return }
+    asked.credentials.token = token
+    _ = try await asked.get("/api/caps")
+    use(asked.credentials, for: tv)
+  }
+
+  private func use(_ credentials: TVCredentials, for tv: SavedTV) {
+    guard tv.id == selectedID else { return }
+    Keychain.save(credentials, for: tv.id)
+    connect()
+  }
+
+  private func persist() {
+    defaults.set(try? JSONEncoder().encode(tvs), forKey: "tvs")
+    defaults.set(selectedID?.uuidString, forKey: "selectedTV")
+  }
+
+  // MARK: Live state
+
+  /// Starts afresh with the TV in use.
+  func connect() {
+    pointer?.close()
+    pointer = nil
+    client = nil
+    stats = .null
+    caps = .null
+    apps = []
+    inputs = []
+    held = [:]
+    phase = .connecting
+    guard let tv = selected else { return }
+    client = TVClient(host: tv.host, port: tv.port, credentials: tv.isDemo ? TVCredentials() : Keychain.load(tv.id),
+                      demo: tv.isDemo ? .shared : nil)
+  }
+
+  /// Keeps the state current while the app is in front.
+  func poll() async {
+    while !Task.isCancelled {
+      await refresh()
+      try? await Task.sleep(for: .seconds(phase == .online ? 3 : 5))
+    }
+  }
+
+  func refresh() async {
+    guard let client, let id = selectedID else { return }
+    do {
+      if caps.isNull {
+        let answer = try await client.get("/api/caps")
+        guard isCurrent(client, id) else { return }
+        guard answer["version"].string != nil else { throw TVError.notGlasshouse }
+        caps = answer
+        pointer = PointerLink(client: client, usesSocket: answer["pointerTransport"].string == "websocket")
+      }
+      let answer = try await client.get("/api/stats", timeout: 10)
+      guard isCurrent(client, id) else { return }
+      stats = answer
+      phase = .online
+      // Added while locked, it only had its address for a name.
+      if let tv = selected, tv.name == tv.host, let name = answer["device"]["name"].string { rename(tv, to: name) }
+      if inputs.isEmpty { await loadCatalogue() }
+    } catch is CancellationError {
+      return
+    } catch {
+      guard isCurrent(client, id) else { return }
+      switch error as? TVError {
+      case .passwordNeeded: phase = .passwordNeeded
+      case .tokenNeeded: phase = .tokenNeeded
+      default: phase = .unreachable
+      }
+    }
+  }
+
+  func loadCatalogue() async {
+    guard let client, let id = selectedID else { return }
+    let answer = try? await client.get("/api/home/catalogue", timeout: 12)
+    guard isCurrent(client, id) else { return }
+    func items(_ list: [JSON], _ name: String) -> [AppItem] {
+      list.compactMap { item in
+        item["id"].string.map { AppItem(id: $0, title: item[name].string ?? $0, input: item["input"].string) }
+      }
+    }
+    if let answer, !answer["devices"].array.isEmpty || !answer["apps"].array.isEmpty {
+      inputs = items(answer["devices"].array.filter { $0["input"].string != nil }, "name")
+      apps = items(answer["apps"].array, "title")
+    } else {
+      // A TV without Glasshouse Home still names its inputs and apps here.
+      if case .object(let names) = stats["inputs"] {
+        inputs = names.sorted { $0.key < $1.key }.map { AppItem(id: $0.key, title: $0.value.string ?? $0.key, input: $0.key) }
+      }
+      apps = items(stats["apps"].array, "title").filter { app in !app.id.hasPrefix("com.webos.app.hdmi") }
+    }
+  }
+
+  private func isCurrent(_ asked: TVClient, _ id: UUID) -> Bool {
+    id == selectedID && asked.credentials == client?.credentials
+  }
+
+  // MARK: Commands
+
+  /// Sends a command. `hold` names the reading it changes, so controls show
+  /// the new value at once.
+  @discardableResult
+  func send(_ action: String, _ value: JSON = nil, hold: String? = nil, quiet: Bool = false) async -> Bool {
+    guard let client else { return false }
+    if let hold { held[hold] = (value, .now + 6) }
+    do {
+      try await client.control(action, value)
+      return true
+    } catch is CancellationError {
+      return false
+    } catch {
+      if let hold { held[hold] = nil }
+      if !quiet { failure = error.localizedDescription }
+      return false
+    }
+  }
+
+  func run(_ action: String, _ value: JSON = nil, hold: String? = nil, quiet: Bool = false) {
+    Task { await send(action, value, hold: hold, quiet: quiet) }
+  }
+
+  /// Opens an app or switches to an input, as its tile on Glasshouse Home does.
+  func open(_ item: AppItem) {
+    guard let client else { return }
+    let isInput = item.input != nil
+    Task {
+      let tile: JSON = ["kind": isInput ? "dev" : "app", "id": .string(item.id)]
+      if (try? await client.post("/api/home/open", tile)) == nil {
+        // A TV without Glasshouse Home, or an app it doesn't list.
+        await send(isInput ? "input" : "launchApp", .string(item.id == "tv" ? "livetv" : item.id))
+      }
+      await refresh()
+    }
+  }
+
+  func key(_ name: String) { run("rcu", .string(name), quiet: true) }
+
+  func reading(_ name: String, _ reported: JSON) -> JSON {
+    if let hold = held[name], hold.until > .now { return hold.value }
+    return reported
+  }
+
+  // MARK: Readings
+
+  var volume: Double? { reading("volume", stats["volume"]).double }
+  var isMuted: Bool { reading("muted", stats["muted"]).isTrue }
+  var isOLED: Bool { stats["capabilities"]["oled"].isTrue || !stats["oled"].isNull }
+  var isAwake: Bool { stats["powerState"]["systemOn"].bool != false }
+  var isScreenOff: Bool { isAwake && stats["powerState"]["screenOn"].bool == false }
+  /// The input or app on screen, as inputs name it: hdmi2, livetv, netflix.
+  var currentID: String? {
+    let short = stats["app"].string
+    return short == "livetv" ? "tv" : short
+  }
+
+  var nowShowing: String {
+    switch phase {
+    case .connecting: String(localized: "Connecting…")
+    case .unreachable: String(localized: "Not reachable")
+    case .passwordNeeded, .tokenNeeded: String(localized: "Locked")
+    case .online:
+      if !isAwake { String(localized: "Standby") }
+      else if isScreenOff { String(localized: "Screen off") }
+      else { stats["display_title"].string ?? stats["app_name"].string ?? String(localized: "On") }
+    }
+  }
+
+  func isShowing(_ item: AppItem) -> Bool {
+    guard isAwake else { return false }
+    return (item.input ?? item.id) == currentID || item.id == stats["app_id"].string
+  }
+}

@@ -1,0 +1,17 @@
+name: Suggest a change
+description: An idea to improve Serra.
+labels:
+  - enhancement
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to do?
+      description: Describe what you need, and when you would use it.
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Other details
+      description: For example, whether Glasshouse's web dashboard already does it.

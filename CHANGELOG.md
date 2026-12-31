@@ -1,0 +1,18 @@
+# Changelog
+
+## 1.0
+
+First release.
+
+### Added
+- **Remote**: arrows or a touchpad, volume, channels, playback, numbers and color keys, inputs, power, and a keyboard to type on the TV.
+- **Apps**: open apps and inputs, search them, and close the apps kept in memory.
+- **Adjust**: OLED light, picture mode, energy saving, volume, sound output and sleep timer, with LG's detailed settings below.
+- **Status**: temperature, processor, memory, Wi-Fi, signal and OLED panel hours.
+- **Privacy**: see what is still on, turn it off, and block LG's ad and tracking servers.
+- **OLED Care**: screen shift, logo dimming and the Pixel Refresher.
+- **Screen Saver** and **Glasshouse Update**: choose the TV's screen saver, and check for and install new versions of Glasshouse.
+- **Several TVs**: find them on the network, type an address or paste the dashboard's link, and switch between them.
+- **Web dashboard**: open the rest of Glasshouse's pages, such as IPTV and Home Assistant, inside the app.
+- **App lock**: optional, with Face ID, Touch ID or the iPhone's passcode.
+- **Demo TV**: try the app without a TV.

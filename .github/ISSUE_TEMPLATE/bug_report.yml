@@ -1,0 +1,57 @@
+name: Report a problem
+description: Something in Serra doesn't work as expected.
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: Remove private information, such as IP addresses, tokens or passwords, before posting.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happens
+      description: Include the steps to make it happen, and what you expected instead.
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: Serra version
+      placeholder: 1.0 (build 4)
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: iPhone and iOS version
+      placeholder: iPhone 18 Pro, iOS 27
+    validations:
+      required: true
+  - type: input
+    id: tv
+    attributes:
+      label: TV model and webOS version
+      description: Shown in Serra's Status tab.
+    validations:
+      required: true
+  - type: input
+    id: glasshouse
+    attributes:
+      label: Glasshouse version
+      description: Shown in Serra's Status tab.
+    validations:
+      required: true
+  - type: dropdown
+    id: dashboard
+    attributes:
+      label: Does it also happen in Glasshouse's web dashboard?
+      options:
+        - "No"
+        - "Yes"
+        - I haven't tried
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or other details

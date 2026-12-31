@@ -6,38 +6,48 @@
 .Spotlight-V100
 .Trashes
 
-# Xcode
+# Xcode: user-specific data
 xcuserdata/
+*.xcuserstate
 *.xcscmblueprint
 *.xccheckout
 *.profraw
 .derived-data-log-*
 
+# Xcode: build output
+build/
+build-*/
+DerivedData/
+*.ipa
+*.dSYM
+*.dSYM.zip
+*.xcarchive
+
+# A project or workspace named like a build directory
+!*.xcodeproj/
+!*.xcworkspace/
+
 # Swift Package Manager
 .build/
 .swiftpm/
 
-# CocoaPods
-Pods/
-
-# npm
-node_modules/
-
-# IDE
+# Editors
 *.swp
 *.swo
 *~
 .idea/
 .vscode/
 
-# Environment
+# Local secrets and signing files
 .env
 .env.local
+*.pem
+*.p12
+*.mobileprovision
 
-# Build
-build/
-build-*/
+# Apple Product Bezels (licensed, not redistributable)
+docs/bezels/
 
-# A project or workspace named like a build directory
-!*.xcodeproj/
-!*.xcworkspace/
+# Only the framed screenshots are published
+docs/screenshots/*
+!docs/screenshots/framed/

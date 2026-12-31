@@ -1,0 +1,183 @@
+import SwiftUI
+
+struct MoreView: View {
+  @Environment(TVStore.self) private var store
+  @Environment(AppLock.self) private var lock
+  @State private var isAdding = false
+  @State private var isRestarting = false
+  @State private var editing: SavedTV?
+
+  var body: some View {
+    NavigationStack {
+      List {
+        Section("TVs") {
+          ForEach(store.tvs) { tv in
+            HStack(spacing: 12) {
+              Button { store.select(tv) } label: {
+                HStack {
+                  VStack(alignment: .leading) {
+                    Text(tv.name).foregroundStyle(.primary)
+                    Text(tv.isDemo ? String(localized: "A pretend TV to try the app") : tv.address)
+                      .font(.subheadline).foregroundStyle(.secondary)
+                  }
+                  Spacer()
+                  if tv.id == store.selectedID { Image(systemName: "checkmark").foregroundStyle(.tint) }
+                }
+                .contentShape(.rect)
+              }
+              .buttonStyle(.plain)
+              .accessibilityAddTraits(tv.id == store.selectedID ? .isSelected : [])
+              Button { editing = tv } label: {
+                Image(systemName: "info.circle").font(.title3).foregroundStyle(.tint)
+                  .frame(minWidth: 44, minHeight: 44)
+                  .contentShape(.rect)
+              }
+              .buttonStyle(.plain)
+              .accessibilityLabel("Edit \(tv.name)")
+            }
+          }
+          Button("Add TV…", systemImage: "plus") { isAdding = true }
+        }
+
+        if store.isOnline {
+          Section("Look after it") {
+            NavigationLink { PrivacyView() } label: { Label("Privacy", systemImage: "hand.raised.fill") }
+            if store.isOLED {
+              NavigationLink { OLEDCareView() } label: { Label("OLED Care", systemImage: "sparkles.tv") }
+            }
+            NavigationLink { ScreenSaverView() } label: { Label("Screen Saver", systemImage: "moon.zzz.fill") }
+            NavigationLink { UpdateView() } label: { Label("Glasshouse Update", systemImage: "arrow.down.circle.fill") }
+            Button("Restart TV…", systemImage: "arrow.clockwise", role: .destructive) { isRestarting = true }
+              .disabled(!store.canPower)
+              .alert("Restart the TV?", isPresented: $isRestarting) {
+                Button("Restart", role: .destructive) { store.run("reboot") }
+                Button("Cancel", role: .cancel) {}
+              } message: {
+                Text("It comes back in about a minute.")
+              }
+          }
+
+          Section {
+            ForEach(Self.dashboard, id: \.0) { tab, title, symbol in
+              NavigationLink { DashboardView(tab: tab, title: title) } label: { Label(title, systemImage: symbol) }
+            }
+          } header: {
+            Text("Web dashboard")
+          } footer: {
+            Text("Everything else Glasshouse can do, from the TV’s own pages.")
+          }
+        }
+
+        Section {
+          Toggle(isOn: Binding(get: { lock.isOn }, set: { on in Task { await lock.set(on) } })) {
+            Label("Require \(lock.method.name)", systemImage: lock.method.symbol)
+          }
+        } header: {
+          Text("Security")
+        } footer: {
+          if let problem = lock.problem {
+            Text(problem).foregroundStyle(.red)
+          } else {
+            Text("Asked when Serra opens, and after more than a minute away. Your iPhone’s passcode works too.")
+          }
+        }
+
+        Section {
+          Link(destination: URL(string: "https://rorygallagher2024.github.io/glasshouse/")!) {
+            Label("Glasshouse Guide", systemImage: "safari")
+          }
+        } footer: {
+          Text("Serra is an independent app. It isn’t made by the Glasshouse project or by LG.")
+        }
+      }
+      .navigationTitle("More")
+      .sheet(isPresented: $isAdding) { AddTVView() }
+      .sheet(item: $editing) { EditTVView(tv: $0) }
+    }
+  }
+
+  private static let dashboard: [(String, LocalizedStringKey, String)] = [
+    ("home", "Home Screen", "house.fill"),
+    ("iptv", "Channels and IPTV", "list.bullet.rectangle"),
+    ("apps", "App Installation", "square.grid.2x2.fill"),
+    ("inputs", "Inputs", "cable.connector"),
+    ("remote", "Remote Buttons", "av.remote.fill"),
+    ("ambient", "Ambient Light", "lightbulb.fill"),
+    ("mqtt", "Home Assistant", "link"),
+    ("advanced", "System", "gearshape.fill"),
+    ("server", "Server and Password", "network"),
+    ("tools", "Tools", "wrench.and.screwdriver.fill"),
+  ]
+}
+
+/// One TV's name, and the way to remove it.
+private struct EditTVView: View {
+  @Environment(TVStore.self) private var store
+  @Environment(\.dismiss) private var dismiss
+  let tv: SavedTV
+  @State private var name: String
+  @State private var isRemoving = false
+
+  init(tv: SavedTV) {
+    self.tv = tv
+    _name = State(initialValue: tv.name)
+  }
+
+  var body: some View {
+    NavigationStack {
+      Form {
+        Section("Name") {
+          TextField("Name", text: $name)
+            .submitLabel(.done)
+            .onSubmit(save)
+        }
+        if !tv.isDemo {
+          Section {
+            LabeledContent("Address", value: tv.address)
+            LabeledContent("Access", value: access)
+          } footer: {
+            if access != Self.open { Text("Kept in this iPhone’s keychain, so you don’t have to enter it again.") }
+          }
+        }
+        Section {
+          Button("Remove TV…", role: .destructive) { isRemoving = true }
+            .alert("Remove this TV?", isPresented: $isRemoving) {
+              Button("Remove", role: .destructive) {
+                store.remove(tv)
+                dismiss()
+              }
+              Button("Cancel", role: .cancel) {}
+            } message: {
+              Text("Its saved token or sign-in is deleted from this iPhone too. Nothing changes on the TV.")
+            }
+        }
+      }
+      .navigationTitle("Edit TV")
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) {
+          Button("Close", systemImage: "xmark") { dismiss() }
+        }
+        ToolbarItem(placement: .confirmationAction) {
+          Button("Save", systemImage: "checkmark", action: save)
+            .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        }
+      }
+    }
+  }
+
+  private static let open = String(localized: "No sign-in needed")
+
+  private var access: String {
+    let saved = Keychain.load(tv.id)
+    if saved.token != nil { return String(localized: "Token saved") }
+    if saved.signInKey != nil { return String(localized: "Signed in") }
+    return Self.open
+  }
+
+  private func save() {
+    guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+    store.rename(tv, to: name)
+    dismiss()
+  }
+}

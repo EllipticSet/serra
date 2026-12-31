@@ -1,0 +1,16 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSLocalNetworkUsageDescription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serra finds and controls the TV running Glasshouse on your home network."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
