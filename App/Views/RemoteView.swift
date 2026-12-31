@@ -95,12 +95,17 @@ struct RemoteView: View {
             presses += 1
             store.open(input)
           } label: {
-            Text(input.title).font(.subheadline.weight(.medium)).lineLimit(1)
-              .padding(.horizontal, 14).padding(.vertical, 10)
-              .frame(minHeight: 44)
-              .foregroundStyle(isOn ? AnyShapeStyle(.background) : AnyShapeStyle(.primary))
-              .background(isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.fill.tertiary), in: .capsule)
-              .contentShape(.capsule)
+            HStack(spacing: 8) {
+              if input.picture != nil {
+                TVImage(address: input.picture, corner: 4) { Color.clear }.frame(width: 22, height: 22)
+              }
+              Text(input.title).font(.subheadline.weight(.medium)).lineLimit(1)
+            }
+            .padding(.horizontal, 14).padding(.vertical, 10)
+            .frame(minHeight: 44)
+            .foregroundStyle(isOn ? AnyShapeStyle(.background) : AnyShapeStyle(.primary))
+            .background(isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.fill.tertiary), in: .capsule)
+            .contentShape(.capsule)
           }
           .buttonStyle(.plain)
           .accessibilityAddTraits(isOn ? .isSelected : [])

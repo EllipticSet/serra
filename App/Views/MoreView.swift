@@ -64,6 +64,18 @@ struct MoreView: View {
               }
           }
 
+          Section("Watch") {
+            NavigationLink { PerTV { ChannelsView() } } label: { Label("Channels and IPTV", systemImage: "list.bullet.rectangle") }
+          }
+
+          Section("Set Up") {
+            NavigationLink { PerTV { SystemView() } } label: { Label("System", systemImage: "gearshape.fill") }
+            NavigationLink { PerTV { InputsView() } } label: { Label("Inputs", systemImage: "cable.connector") }
+            if store.hasAmbientLight {
+              NavigationLink { PerTV { AmbientView() } } label: { Label("Ambient Light", systemImage: "lightbulb.fill") }
+            }
+          }
+
           Section {
             ForEach(Self.dashboard, id: \.0) { tab, title, symbol in
               NavigationLink { PerTV { DashboardView(tab: tab, title: title) } } label: { Label(title, systemImage: symbol) }
@@ -117,13 +129,9 @@ struct MoreView: View {
 
   private static let dashboard: [(String, LocalizedStringKey, String)] = [
     ("home", "Home Screen", "house.fill"),
-    ("iptv", "Channels and IPTV", "list.bullet.rectangle"),
     ("apps", "App Installation", "square.grid.2x2.fill"),
-    ("inputs", "Inputs", "cable.connector"),
     ("remote", "Remote Buttons", "av.remote.fill"),
-    ("ambient", "Ambient Light", "lightbulb.fill"),
     ("mqtt", "Home Assistant", "link"),
-    ("advanced", "System", "gearshape.fill"),
     ("server", "Server and Password", "network"),
     ("tools", "Tools", "wrench.and.screwdriver.fill"),
   ]

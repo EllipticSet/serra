@@ -15,6 +15,7 @@ actor DemoTV {
     "remote": ["battery": 80, "connected": true],
     "powerState": ["systemOn": true, "screenOn": true],
     "sleepTimer": "off", "muted": false, "volume": 18, "volume_control": "level",
+    "signal_format": ["type_display": "HDR10"],
     "app_id": "com.webos.app.hdmi2", "display_title": "PlayStation 5 (HDMI2)", "app": "hdmi2",
     "sound": [
       "output": "TV Speaker", "output_raw": "tv_speaker",
@@ -31,6 +32,18 @@ actor DemoTV {
       ],
     ],
     "capabilities": ["oled": true],
+    "quickBoot": true, "wakeOnLan": true, "alwaysReady": false, "alwaysReadyScreen": false,
+    "alwaysReadyOff": ["start": "02:00", "end": "07:00"], "lights": ["standby": true, "logo": false, "powerOn": false, "hasLogo": false],
+    "huesyncStreaming": [
+      "streaming": false, "fresh": true, "writable": true,
+      "diagnostics": ["busy": false, "ready": ["ready": true, "supported": true], "bridge": ["Connected": true, "Authorized": true]],
+      "settings": [
+        "brightness": 80, "intensity": 1, "sync_mode": "0", "current_ec": "area1", "background_lightning_video": true,
+        "background_lightning_games": false, "auto_start": false, "auto_start_notification": true,
+        "ec_list": [["id": "area1", "name": "Living Room"], ["id": "area2", "name": "Around the TV"]],
+      ],
+    ],
+    "piccapCapture": ["running": false, "fresh": true, "writable": true],
     "oled": [
       "panel_hours": 3214, "hours_until_comp": 2.5, "hours_until_refresher": 786, "comp_status_label": "Idle",
       "refresher_status": "Idle", "screen_shift": "on", "logo_dimming": "light",
@@ -50,6 +63,33 @@ actor DemoTV {
     ["ok": true, "installed": .string(version), "latest": .string(latest), "available": .bool(version != latest), "autoCheck": .bool(autoCheck),
      "notes": .string(String(localized: "A pretend update, to see how one is installed."))]
   }
+
+  private var idle: JSON = [
+    "ok": true, "writable": true, "minutes": 0, "volumeCounts": true, "skipGame": true, "allowPower": true, "supported": true,
+    "choices": [30, 60, 90, 120, 180, 240],
+  ]
+  private var limits: JSON = [
+    "enabled": false, "dailyMinutes": 0, "bedtimeStart": "", "bedtimeEnd": "", "action": "off", "appAction": "home", "apps": .object([:]),
+  ]
+  private var screenTime: JSON {
+    let watched = ["livetv": 2700, "netflix": 5400, "hdmi2": 3100, "youtube.leanback.v4": 900]
+    let titles = ["livetv": "Live TV", "netflix": "Netflix", "hdmi2": "PlayStation 5", "youtube.leanback.v4": "YouTube"]
+    return [
+      "ok": true, "writable": true, "settings": limits, "historyOn": .bool(keepsHistory), "clockSet": true, "allowPower": true, "homeApp": true,
+      "watchedToday": keepsHistory ? .number(Double(watched.values.reduce(0, +))) : .null,
+      "choices": .array(titles.map { key, title in
+        ["key": .string(key), "title": .string(title), "today": keepsHistory ? .number(Double(watched[key] ?? 0)) : .null]
+      }),
+    ]
+  }
+
+  private var pictures: [String: Data] = [:]
+
+  func image(at address: String) -> Data? {
+    URLComponents(string: address)?.queryItems?.first { $0.name == "name" }?.value.flatMap { pictures[$0] }
+  }
+
+  func keep(_ png: Data, name: String) { pictures[name] = png }
 
   private var rows: [JSON] = [
     ["id": "contrast", "section": "picture", "group": "brightness", "type": "number", "title": "Contrast", "desc": "How bright the brightest parts are.", "value": 85, "min": 0, "max": 100],
@@ -76,6 +116,52 @@ actor DemoTV {
     ("tv", "Live TV"), ("hdmi1", "Apple TV"), ("hdmi2", "PlayStation 5"), ("hdmi3", "HDMI 3"), ("hdmi4", "HDMI 4"),
   ]
 
+  private var inputOrder: JSON = ["tv", "hdmi1", "hdmi2", "hdmi3", "hdmi4"]
+  private var hiddenInputs: JSON = []
+  private var inputSort: JSON = "custom"
+  private var inputNames: [String: JSON] = [:]
+
+  private func device(_ id: String, _ name: String) -> JSON {
+    var fields: [String: JSON] = ["id": .string(id), "name": inputNames[id] ?? .string(name), "input": .string(id)]
+    if inputNames[id] != nil { fields["defaultName"] = .string(name) }
+    if id == "tv" { fields["tuner"] = true } else { fields["port"] = .number(Double(id.suffix(1)) ?? 0) }
+    if id == "hdmi4" { fields["unused"] = true }
+    if let picture = pictures["tile-input." + id] { fields["picture"] = .string("/api/home/card-icon?name=tile-input.\(id)&v=\(picture.hashValue)") }
+    return .object(fields)
+  }
+
+  private func port(_ number: Int) -> JSON {
+    let id = "hdmi\(number)", now = Date.now.timeIntervalSince1970 * 1000
+    var port: [String: JSON] = [
+      "id": .string("HDMI_\(number)"), "port": .number(Double(number)), "label": inputNames[id] ?? .string(inputs[number].1),
+      "active": .bool(stats["app"].string == id), "deviceSeen": .bool(number < 4), "earc": .bool(number == 2),
+    ]
+    if number == 1 {
+      port["link"] = ["powered": true, "locked": true, "width": 3840, "height": 2160, "refreshHz": 60, "chroma": "YCbCr 4:2:2", "bpc": 12,
+                      "payloadGbps": 17.82, "link": ["rawGbps": 18], "hdcp": "HDCP 2.3", "errors": 0,
+                      "connectedAt": .number(now - 90_000_000), "steadyAt": .number(now - 7_000_000)]
+    } else if number == 2 {
+      port["link"] = ["powered": true, "locked": true, "width": 3840, "height": 2160, "refreshHz": 120, "chroma": "RGB", "bpc": 10,
+                      "payloadGbps": 40.1, "link": ["rawGbps": 48], "hdcp": "HDCP 2.3", "vrr": true, "vrrMinHz": 48, "vrrMaxHz": 120, "allm": true,
+                      "errors": 0, "connectedAt": .number(now - 260_000_000), "steadyAt": .number(now - 2_160_000)]
+    }
+    return .object(port)
+  }
+
+  /// Its own channels, one asking for the PIN 1234, and some from a playlist.
+  private let channels: [JSON] = [
+    ["id": "tuner:c1", "pl": "tuner", "key": "c1", "sid": "s1", "number": "1", "name": "Rai 1", "tuner": "aerial", "fav": true],
+    ["id": "tuner:c2", "pl": "tuner", "key": "c2", "sid": "s1", "number": "2", "name": "Rai 2", "tuner": "aerial"],
+    ["id": "tuner:c5", "pl": "tuner", "key": "c5", "sid": "s1", "number": "5", "name": "Canale 5", "tuner": "aerial"],
+    ["id": "tuner:c9", "pl": "tuner", "key": "c9", "sid": "s1", "number": "9", "name": "Late Movies", "tuner": "aerial", "locked": true],
+    ["id": "p1:a1", "pl": "p1", "key": "a1", "sid": "s2", "number": 1, "name": "World News", "fav": true],
+    ["id": "p1:a2", "pl": "p1", "key": "a2", "sid": "s2", "number": 2, "name": "Mountain Live"],
+    ["id": "p1:a3", "pl": "p1", "key": "a3", "sid": "s2", "number": 3, "name": "Cinema Classics", "unplayable": "offline"],
+    ["id": "p1:r1", "pl": "p1", "key": "r1", "sid": "s3", "number": 4, "name": "Jazz Radio", "radio": true],
+  ]
+  private var playing: String?
+  private var pinToken: String?
+
   func get(_ path: String, query: [String: String]) -> JSON {
     switch path {
     case "/api/caps":
@@ -86,8 +172,11 @@ actor DemoTV {
       return [
         "ok": true,
         "apps": .array(apps.map { ["id": .string($0.0), "title": .string($0.1)] }),
-        "devices": .array(inputs.map { ["id": .string($0.0), "name": .string($0.1), "input": .string($0.0)] }),
+        "devices": .array(inputs.map(device)), "enabled": true, "order": ["dev": inputOrder],
+        "layout": ["hidden": ["dev": hiddenInputs], "sort": ["dev": inputSort]],
       ]
+    case "/api/hdmi":
+      return ["ok": true, "earcPort": 2, "inputs": .array((1...4).map(port))]
     case "/api/apps":
       let open = apps.filter { running.contains($0.0) }
       return [
@@ -123,14 +212,43 @@ actor DemoTV {
       return ["ok": true, "events": .array(events().reversed())]
     case "/api/update":
       return update
+    case "/api/iptv/lineup":
+      return [
+        "ok": true, "channels": .array(channels), "favourites": ["p1:a1", "tuner:c1"], "lists": [],
+        "sections": [
+          ["id": "s1", "kind": "group", "tuner": "aerial", "state": "ready"], ["id": "s2", "kind": "group", "group": "Entertainment", "state": "ready"],
+          ["id": "s3", "kind": "group", "name": "Radio", "state": "ready"],
+        ],
+      ]
+    case "/api/iptv/nowplaying":
+      return ["ok": true, "nowPlaying": playing.map { ["id": .string($0)] } ?? .null]
+    case "/api/idlepoweroff":
+      return idle
+    case "/api/screentime":
+      return screenTime
     default:
       return ["ok": false]
     }
   }
 
-  func post(_ path: String, _ body: JSON) -> JSON {
+  func post(_ path: String, _ body: JSON) async -> JSON {
     if path == "/api/apps/close" {
       if body["all"].isTrue { running = [] } else if let id = body["id"].string { running.remove(id) }
+    }
+    if path == "/api/home/layout" {
+      if !body["order"]["dev"].isNull { inputOrder = body["order"]["dev"] }
+      if !body["hidden"]["dev"].isNull { hiddenInputs = body["hidden"]["dev"] }
+      if !body["sort"]["dev"].isNull { inputSort = body["sort"]["dev"] }
+      for (id, name) in body["deviceNames"].fields { inputNames[id] = name.string == nil ? nil : name }
+    }
+    if path == "/api/home/card-icons/remove" { pictures[body["name"].string ?? ""] = nil }
+    if path == "/api/idlepoweroff" {
+      for (key, value) in body.fields { idle[key] = value }
+      return idle
+    }
+    if path == "/api/screentime" {
+      for (key, value) in body.fields { limits[key] = value }
+      return screenTime
     }
     if path == "/api/home/open", let id = body["id"].string {
       if body["kind"] == "dev" {
@@ -138,6 +256,25 @@ actor DemoTV {
       } else {
         show(id, from: apps, prefix: "")
         running.insert(id)
+      }
+    }
+    if path == "/api/iptv/pin" {
+      guard body["pin"] == "1234" else { return ["ok": false, "error": "wrong"] }
+      let token = UUID().uuidString
+      pinToken = token
+      return ["ok": true, "token": .string(token)]
+    }
+    if path == "/api/iptv/play" {
+      guard let channel = channels.first(where: { $0["pl"] == body["pl"] && $0["key"] == body["key"] }) else { return ["ok": false, "error": "channel"] }
+      if channel["locked"].isTrue, pinToken == nil || body["token"].string != pinToken { return ["ok": false, "error": "pin"] }
+      try? await Task.sleep(for: .seconds(1))
+      let isTuner = !channel["tuner"].isNull
+      show("tv", from: inputs, prefix: "com.webos.app.")
+      stats["display_title"] = channel["name"]
+      if !isTuner {
+        playing = channel["id"].string
+        stats["app_id"] = "com.tvweb.iptv"
+        stats["app"] = "com.tvweb.iptv"
       }
     }
     guard path == "/api/control" else { return ["ok": true] }
@@ -167,6 +304,17 @@ actor DemoTV {
     case "powerOn": stats["powerState"] = ["systemOn": true, "screenOn": true]
     case "refresherSchedule": stats["oled"]["refresher_status"] = "Scheduled"
     case "refresherCancel": stats["oled"]["refresher_status"] = "Idle"
+    case "quickBoot", "wakeOnLan", "alwaysReady", "alwaysReadyScreen": stats[body["action"].string ?? ""] = value
+    case "alwaysReadyOffStart":
+      let start = value.string.flatMap { Int($0.prefix(2)) } ?? 0
+      stats["alwaysReadyOff"] = ["start": .string(ClockTime.text(hour: start)), "end": .string(ClockTime.text(hour: (start + 5) % 24))]
+    case "piccap": stats["piccapCapture"]["running"] = value
+    case "huesync":
+      // As long as the lights take to answer.
+      if value.isTrue { try? await Task.sleep(for: .seconds(3)) }
+      stats["huesyncStreaming"]["streaming"] = value
+    case "huesyncSetting": stats["huesyncStreaming"]["settings"][value["key"].string ?? ""] = value["value"]
+    case "standbyLight": stats["lights"]["standby"] = value
     case "setAdBlock": adBlock = value.string ?? "off"
     case "acr": acr = value.isTrue
     case "privacyAllOff":
@@ -240,8 +388,9 @@ actor DemoTV {
   }
 
   private func show(_ id: String, from list: [(String, String)], prefix: String) {
+    playing = nil
     stats["app_id"] = .string(prefix + (id == "tv" ? "livetv" : id))
     stats["app"] = .string(id == "tv" ? "livetv" : id)
-    stats["display_title"] = .string(list.first { $0.0 == id }?.1 ?? id)
+    stats["display_title"] = inputNames[id] ?? .string(list.first { $0.0 == id }?.1 ?? id)
   }
 }

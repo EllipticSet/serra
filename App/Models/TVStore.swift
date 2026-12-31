@@ -12,6 +12,8 @@ final class TVStore {
     let title: String
     /// The port it is on, for an input: several devices share one behind a receiver.
     var input: String?
+    /// Where the TV keeps the owner's own picture for it.
+    var picture: String?
   }
 
   private(set) var tvs: [SavedTV]
@@ -33,6 +35,8 @@ final class TVStore {
   private var held: [String: (value: JSON, until: Date)] = [:]
   /// When to read `update` again, and the version the TV ran at the last read.
   private var updateRead: (next: Date, version: String?)?
+  /// Whether the TV has named its inputs, even if they are all hidden.
+  private var hasInputs = false
   private let defaults = UserDefaults.standard
 
   init() {
@@ -144,6 +148,7 @@ final class TVStore {
     updateRead = nil
     apps = []
     inputs = []
+    hasInputs = false
     held = [:]
     phase = .connecting
     guard let tv = selected else {
@@ -179,7 +184,7 @@ final class TVStore {
       WidgetRemote.show(isMuted ? .muted : .ready)
       // Added while locked, it only had its address for a name.
       if let tv = selected, tv.name == tv.host, let name = answer["device"]["name"].string { rename(tv, to: name) }
-      if inputs.isEmpty { await loadCatalogue() }
+      if !hasInputs { await loadCatalogue() }
       if isUpdateStale { await loadUpdate() }
     } catch is CancellationError {
       return
@@ -199,16 +204,24 @@ final class TVStore {
     guard isCurrent(client, id) else { return }
     func items(_ list: [JSON], _ name: String) -> [AppItem] {
       list.compactMap { item in
-        item["id"].string.map { AppItem(id: $0, title: item[name].string ?? $0, input: item["input"].string) }
+        item["id"].string.map { AppItem(id: $0, title: item[name].string ?? $0, input: item["input"].string, picture: item["picture"].string) }
       }
     }
     if let answer, !answer["devices"].array.isEmpty || !answer["apps"].array.isEmpty {
-      inputs = items(answer["devices"].array.filter { $0["input"].string != nil }, "name")
+      let all = items(answer["devices"].array.filter { $0["input"].string != nil }, "name")
+      let order = answer["order"]["dev"].array, hidden = Set(answer["layout"]["hidden"]["dev"].array)
+      let places = Dictionary(order.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
+      // Arranged as on the TV. One the order lacks goes last, in the TV's own.
+      inputs = all.enumerated().filter { !hidden.contains(.string($1.id)) }
+        .sorted { (places[.string($0.element.id)] ?? order.count, $0.offset) < (places[.string($1.element.id)] ?? order.count, $1.offset) }
+        .map(\.element)
+      hasInputs = !all.isEmpty
       apps = items(answer["apps"].array, "title")
     } else {
       // A TV without Glasshouse Home still names its inputs and apps here.
       if case .object(let names) = stats["inputs"] {
         inputs = names.sorted { $0.key < $1.key }.map { AppItem(id: $0.key, title: $0.value.string ?? $0.key, input: $0.key) }
+        hasInputs = !inputs.isEmpty
       }
       apps = items(stats["apps"].array, "title").filter { app in !app.id.hasPrefix("com.webos.app.hdmi") }
     }
@@ -262,13 +275,17 @@ final class TVStore {
   // MARK: Commands
 
   /// Sends a command. `hold` names the reading it changes, so controls show
-  /// the new value at once.
+  /// the new value at once: `holding`, where the command carries more than it.
   @discardableResult
-  func send(_ action: String, _ value: JSON = nil, hold: String? = nil, quiet: Bool = false) async -> Bool {
+  func send(_ action: String, _ value: JSON = nil, hold: String? = nil, holding: JSON? = nil, quiet: Bool = false,
+            timeout: TimeInterval = 15) async -> Bool {
     guard let client else { return false }
-    if let hold { held[hold] = (value, .now + 6) }
+    let shown = holding ?? value, isSlow = timeout > 15
+    if let hold { held[hold] = (shown, .now + (isSlow ? timeout : 6)) }
     do {
-      try await client.control(action, value)
+      try await client.control(action, value, timeout: timeout)
+      // A slow command's reading is as late again once it is done.
+      if isSlow, let hold, held[hold]?.value == shown { held[hold] = (shown, .now + 6) }
       if hold == "muted" { WidgetRemote.show(value.isTrue ? .muted : .ready) }
       return true
     } catch is CancellationError {
@@ -280,8 +297,8 @@ final class TVStore {
     }
   }
 
-  func run(_ action: String, _ value: JSON = nil, hold: String? = nil, quiet: Bool = false) {
-    Task { await send(action, value, hold: hold, quiet: quiet) }
+  func run(_ action: String, _ value: JSON = nil, hold: String? = nil, quiet: Bool = false, timeout: TimeInterval = 15) {
+    Task { await send(action, value, hold: hold, quiet: quiet, timeout: timeout) }
   }
 
   /// Opens an app or switches to an input, as its tile on Glasshouse Home does.
@@ -313,6 +330,8 @@ final class TVStore {
   var volume: Double? { reading("volume", stats["volume"]).double }
   var isMuted: Bool { reading("muted", stats["muted"]).isTrue }
   var isOLED: Bool { stats["capabilities"]["oled"].isTrue || !stats["oled"].isNull }
+  /// Whether the TV has an app that lights the room with what is on screen.
+  var hasAmbientLight: Bool { !stats["huesyncStreaming"].isNull || !stats["piccapCapture"].isNull }
   var isAwake: Bool { stats["powerState"]["systemOn"].bool != false }
   var isScreenOff: Bool { isAwake && stats["powerState"]["screenOn"].bool == false }
   /// The input or app on screen, as inputs name it: hdmi2, livetv, netflix.

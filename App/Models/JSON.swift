@@ -80,6 +80,11 @@ enum JSON: Codable, Hashable, Sendable {
     return []
   }
 
+  var fields: [String: JSON] {
+    if case .object(let value) = self { return value }
+    return [:]
+  }
+
   var isTrue: Bool { bool == true }
   var isNull: Bool { self == .null }
 }

@@ -14,8 +14,10 @@ struct AppsView: View {
           VStack(alignment: .leading, spacing: 28) {
             grid("Inputs", matching(store.inputs)) { input in
               tile(input) {
-                Image(systemName: input.id == "tv" ? "antenna.radiowaves.left.and.right" : "cable.connector")
-                  .font(.title2).foregroundStyle(.tint)
+                TVImage(address: input.picture, corner: 12) {
+                  Image(systemName: input.id == "tv" ? "antenna.radiowaves.left.and.right" : "cable.connector")
+                    .font(.title2).foregroundStyle(.tint)
+                }
               } action: {
                 store.open(input)
               }

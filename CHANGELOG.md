@@ -10,11 +10,15 @@ First release.
 - **Adjust**: OLED light, picture mode, energy saving, volume, sound output and sleep timer, with LG's detailed settings below.
 - **Status**: temperature, processor, memory, Wi-Fi, signal and OLED panel hours.
 - **Charts and History**: the TV's performance over time, how long each app and input was watched, and its latest activity.
+- **Channels**: search the channels and radio stations Glasshouse lists and open one on the TV. Locked ones ask for their PIN.
+- **Inputs**: rename, hide and reorder them, give them a picture, and see each HDMI port's signal. Apps and Remote follow the same order, names and pictures.
+- **System**: standby settings, switching the TV off when nobody uses the remote, and screen time limits.
+- **Ambient Light**: control Hue Sync and PicCap, on a TV that has one of them.
 - **Privacy**: see what is still on, turn it off, and block LG's ad and tracking servers.
 - **OLED Care**: screen shift, logo dimming and the Pixel Refresher.
 - **Screen Saver** and **Glasshouse Update**: choose the TV's screen saver, and check for and install new versions of Glasshouse.
 - **Several TVs**: find them on the network, type an address or paste the dashboard's link, and switch between them.
-- **Web dashboard**: open the rest of Glasshouse's pages, such as IPTV and Home Assistant, inside the app.
+- **Web dashboard**: open the rest of Glasshouse's pages, such as IPTV's sources and guide and Home Assistant, inside the app.
 - **Widget**: a small remote on the Home Screen, in two sizes, whose mute key is colored while the TV is muted.
 - **App lock**: optional, with Face ID, Touch ID or the iPhone's passcode.
 - **Demo TV**: try the app without a TV.

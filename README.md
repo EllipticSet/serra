@@ -31,6 +31,10 @@ Serra is a native alternative to the web dashboard of [Glasshouse](https://githu
 - **Adjust**: OLED light, picture mode, energy saving, volume, sound output, sleep timer and LG's detailed settings
 - **Status**: temperature, processor, memory, Wi-Fi, signal and OLED panel hours
 - **Charts and History**: the TV's performance over time, how long each app and input was watched, and its latest activity
+- **Channels**: search the channels and radio stations Glasshouse lists and open one on the TV, with its PIN if it's locked
+- **Inputs**: rename, hide and reorder them, give them a picture, and see each HDMI port's signal
+- **System**: what the TV does in standby, switching it off when nobody uses it, and screen time limits
+- **Ambient Light**: Hue Sync and PicCap, on a TV that has one of them
 - **Privacy**: see what is still on, turn it off, and block LG's ad and tracking servers
 - **OLED Care**: screen shift, logo dimming and the Pixel Refresher
 - **Screen saver and updates**: choose the TV's screen saver, see when a new version of Glasshouse is out and install it from the app
@@ -39,7 +43,7 @@ Serra is a native alternative to the web dashboard of [Glasshouse](https://githu
 - **App lock**: optional, with Face ID, Touch ID or your iPhone's passcode
 - **Demo TV**: try the app without a TV
 
-IPTV, Home Assistant, button remapping and the other specialist features open in Glasshouse's own web dashboard, inside the app.
+IPTV's sources, guide and recordings, Home Assistant, button remapping and the other specialist features open in Glasshouse's own web dashboard, inside the app.
 
 ## Requirements
 
@@ -117,7 +121,7 @@ shasum -a 256 Serra.ipa
 3. Select the **Serra** target, open **Signing & Capabilities** and choose your own team. Do the same for the **Serra Widget Extension** target. If the bundle identifier is already taken, change it to something unique in both, keeping `.widget-extension` at the end of the widget’s.
 4. Select your iPhone or a simulator and run the **Serra** scheme.
 
-The app has no third-party dependencies. The project was created with Bitrig.
+The app has no third-party dependencies.
 
 ## Connecting to your TV
 
@@ -132,6 +136,8 @@ To look around first, choose **Try Without a TV**.
 - Serra can switch on a TV in standby that is still on the network, but not one that is fully off.
 - The widget controls the TV you last used in Serra. If the TV asks for a password, its keys open the app instead. App lock protects only the app: the widget works without unlocking it.
 - Some sideloading tools ask whether to keep app extensions: keep them, or the widget won’t be there.
+- With an older version of Glasshouse that doesn't offer one of these pages, its web dashboard's page opens instead.
+- The order of the inputs and the hidden ones are Glasshouse's own, so they change on Glasshouse Home too.
 - The touchpad appears only when the pointer is available in Glasshouse.
 - The automatic search looks for Glasshouse on port 8080, among the 254 addresses closest to your iPhone's. For any other setup, type the address.
 
@@ -149,22 +155,26 @@ What changed in each version is in the [changelog](CHANGELOG.md). Changes that t
 | --- | --- |
 | `App/Models` | Saved TVs, the live state of the TV in use and JSON handling |
 | `App/Services` | Glasshouse's HTTP API, network search, touchpad, keychain, app lock and demo TV |
-| `App/Views` | One view for each tab, plus adding a TV, connection, lock and web dashboard |
+| `App/Views` | One view for each tab and for the pages they open, plus adding a TV, connection, lock and web dashboard |
 | `Shared` | What the app and the widget share: its keys and what it shows |
 | `Widget Extension` | The Home Screen widget |
 | `Localization` | Draft Italian translation, not in the app yet |
 
 ### Testing without a TV
 
-The demo TV in `App/Services/DemoTV.swift` answers the same requests as Glasshouse and remembers changes until the app closes. The web dashboard needs a real TV.
+The demo TV in `App/Services/DemoTV.swift` answers the same requests as Glasshouse and remembers changes until the app closes. Its locked channel opens with the PIN 1234. The web dashboard needs a real TV.
 
 ### Automatic builds
 
 [`.github/workflows/build-ipa.yml`](.github/workflows/build-ipa.yml) builds the app on the GitHub `xcode-27` runner (the JSON project format needs Xcode 27) without code signing, packages `Payload/Serra.app` into `Serra.ipa` and publishes it with its SHA-256 checksum as a new release. The release notes come from the version's section in `CHANGELOG.md`. It can also be started manually from the **Actions** tab, where you can choose a self-hosted Mac instead. Only runs on `main` publish a release: on any other branch, a manual run just checks that the app builds.
 
+## How it was made
+
+Serra was developed with AI, through [Bitrig](https://bitrig.com), under the strict instructions and constant supervision of its author, [EllipticSet](https://github.com/EllipticSet). The rules the work follows are in the [development guidelines](docs/GUIDELINES.md).
+
 ## Privacy
 
-Serra doesn't collect any data and talks only to your TV. Tokens and sign-in keys stay in the iPhone's keychain, and the dashboard's password isn't saved.
+Serra doesn't collect any data and talks only to your TV. Tokens and sign-in keys stay in the iPhone's keychain, and neither the dashboard's password nor the PIN of locked channels is saved.
 
 The connection to Glasshouse is plain HTTP, as with its web dashboard, so use Serra on a network you trust. When you check for a Glasshouse update, it's the TV that contacts GitHub.
 

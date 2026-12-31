@@ -7,6 +7,8 @@ enum TVError: LocalizedError, Equatable {
   case wrongPassword
   case tooManyTries
   case notGlasshouse
+  /// This version of Glasshouse, or this TV, doesn't have what was asked for.
+  case notOffered
   case refused(String?)
 
   var errorDescription: String? {
@@ -17,6 +19,7 @@ enum TVError: LocalizedError, Equatable {
     case .wrongPassword: String(localized: "That password isn’t right.")
     case .tooManyTries: String(localized: "Too many tries. Wait a minute, then try again.")
     case .notGlasshouse: String(localized: "Something answered at this address, but it isn’t Glasshouse.")
+    case .notOffered: String(localized: "This version of Glasshouse doesn’t offer this. Updating it may add it.")
     case .refused(let reason): reason ?? String(localized: "The TV didn’t accept the command.")
     }
   }
@@ -92,6 +95,26 @@ struct TVClient: Sendable {
     return data
   }
 
+  /// An image at an address the TV gave, such as `/api/iptv/logo?pl=…`.
+  func image(at address: String) async -> Data? {
+    if let demo { return await demo.image(at: address) }
+    guard address.hasPrefix("/api/"), let url = URL(string: address, relativeTo: url("/")),
+          let (data, response) = try? await perform(request(url)), response.statusCode == 200 else { return nil }
+    return data
+  }
+
+  /// Puts the owner's picture on the TV, under the name Glasshouse finds it by.
+  func uploadPicture(_ png: Data, name: String) async throws {
+    if let demo { return await demo.keep(png, name: name) }
+    guard let url = url("/api/home/card-icons/upload", query: ["name": name]) else { throw TVError.unreachable }
+    var request = request(url, timeout: 30)
+    request.httpMethod = "POST"
+    request.setValue("image/png", forHTTPHeaderField: "Content-Type")
+    request.httpBody = png
+    let answer = try await decode(perform(request))
+    guard answer["ok"].bool != false else { throw TVError.refused(answer["error"].string) }
+  }
+
   /// Signs in with the dashboard's password and gives back this device's key.
   func signIn(password: String) async throws -> String? {
     let (data, response) = try await perform(postRequest("/api/signin", ["action": "in", "password": .string(password)], timeout: 15))
@@ -134,6 +157,7 @@ struct TVClient: Sendable {
       throw json?["ok"].bool == false ? TVError.tokenNeeded : TVError.notGlasshouse
     }
     guard let json else { throw TVError.notGlasshouse }
+    if response.statusCode == 404, json["error"].string == "not found" { throw TVError.notOffered }
     if response.statusCode >= 400 { throw TVError.refused(json["error"].string) }
     return json
   }
