@@ -3,6 +3,7 @@ import SwiftUI
 struct ContentView: View {
   @Environment(TVStore.self) private var store
   @Environment(AppLock.self) private var lock
+  @Environment(LocalNetwork.self) private var network
   @Environment(\.scenePhase) private var scenePhase
 
   var body: some View {
@@ -26,7 +27,7 @@ struct ContentView: View {
     }
     .task(id: PollKey(tv: store.selectedID, active: isInUse)) {
       guard isInUse else { return }
-      TVDiscovery.askForAccess()
+      network.ask()
       await store.poll()
     }
     .onChange(of: scenePhase) { _, phase in lock.phaseChanged(to: phase) }

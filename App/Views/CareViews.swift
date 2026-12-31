@@ -68,7 +68,7 @@ struct PrivacyView: View {
     .navigationTitle("Privacy")
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
-      NavigationLink { DashboardView(tab: "privacy", title: "Privacy") } label: { Label("All Privacy Settings", systemImage: "safari") }
+      NavigationLink { PerTV { DashboardView(tab: "privacy", title: "Privacy") } } label: { Label("All Privacy Settings", systemImage: "safari") }
     }
     .refreshable { await load() }
     .task { await load() }
@@ -143,7 +143,7 @@ struct OLEDCareView: View {
         Text("Pixel Refresher")
       }
       Section {
-        NavigationLink { DashboardView(tab: "oledcare", title: "OLED Care") } label: { Label("All OLED Settings", systemImage: "safari") }
+        NavigationLink { PerTV { DashboardView(tab: "oledcare", title: "OLED Care") } } label: { Label("All OLED Settings", systemImage: "safari") }
       }
     }
     .disabled(!store.canControl)
@@ -191,7 +191,7 @@ struct ScreenSaverView: View {
           }
         }
         Section {
-          NavigationLink { DashboardView(tab: "screensaver", title: "Screen Saver") } label: { Label("Previews and Options", systemImage: "safari") }
+          NavigationLink { PerTV { DashboardView(tab: "screensaver", title: "Screen Saver") } } label: { Label("Previews and Options", systemImage: "safari") }
         }
       }
     }
@@ -308,7 +308,7 @@ struct UpdateNotice: View {
   var body: some View {
     if let version = store.availableUpdate, let id = store.selectedID, hidden != "\(id) \(version)" {
       HStack(spacing: 0) {
-        NavigationLink { UpdateView() } label: {
+        NavigationLink { PerTV { UpdateView() } } label: {
           HStack(spacing: 12) {
             Image(systemName: "arrow.down.circle.fill").font(.title2).foregroundStyle(.tint)
               .accessibilityHidden(true)

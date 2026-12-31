@@ -72,27 +72,9 @@ enum TVDiscovery {
     }
   }
 
-  /// Has iOS ask to use the local network, where it hasn't yet. There is no API
-  /// for it, but connecting a UDP socket to a neighbour's address is enough, and
-  /// sends nothing (Apple's TN3179). The simulator never asks.
-  static func askForAccess() {
-    for own in localAddresses() {
-      for flip: UInt8 in [1, 2] {
-        var peer = sockaddr_in()
-        peer.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
-        peer.sin_family = sa_family_t(AF_INET)
-        peer.sin_port = UInt16(9).bigEndian
-        guard inet_pton(AF_INET, "\(own.prefix).\(own.host ^ flip)", &peer.sin_addr) == 1 else { continue }
-        let link = socket(AF_INET, SOCK_DGRAM, 0)
-        guard link >= 0 else { return }
-        defer { close(link) }
-        withUnsafePointer(to: peer) { pointer in
-          pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) {
-            _ = connect(link, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
-          }
-        }
-      }
-    }
+  /// The address next to this iPhone's own, whether or not anything is there.
+  static func neighbour() -> String? {
+    localAddresses().first.map { "\($0.prefix).\($0.host ^ 1)" }
   }
 
   private static func localPrefixes() -> [String] {

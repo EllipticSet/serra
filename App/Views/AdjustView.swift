@@ -31,7 +31,7 @@ struct AdjustView: View {
   }
 
   private func link(_ title: LocalizedStringKey, _ symbol: String, _ source: TVSettingsView.Source) -> some View {
-    NavigationLink { TVSettingsView(title: title, source: source) } label: { Label(title, systemImage: symbol) }
+    NavigationLink { PerTV { TVSettingsView(title: title, source: source) } } label: { Label(title, systemImage: symbol) }
   }
 
   @ViewBuilder private var picture: some View {

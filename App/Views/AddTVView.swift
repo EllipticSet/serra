@@ -43,6 +43,7 @@ struct WelcomeView: View {
 
 struct AddTVView: View {
   @Environment(TVStore.self) private var store
+  @Environment(LocalNetwork.self) private var network
   @Environment(\.dismiss) private var dismiss
   @State private var found: [FoundTV] = []
   @State private var isScanning = false
@@ -83,6 +84,7 @@ struct AddTVView: View {
             }
           } else {
             Button("Search Again", systemImage: "arrow.clockwise") { scanID += 1 }
+            if network.isDenied { OpenSettingsButton() }
           }
         } header: {
           Text("On This Network")

@@ -4,6 +4,7 @@ import SwiftUI
 /// the way out of it.
 struct WhenConnected<Content: View>: View {
   @Environment(TVStore.self) private var store
+  @Environment(LocalNetwork.self) private var network
   @ViewBuilder var content: Content
   @State private var isSigningIn = false
 
@@ -21,6 +22,7 @@ struct WhenConnected<Content: View>: View {
       } actions: {
         Button("Try Again") { Task { await store.refresh() } }
           .buttonStyle(.borderedProminent)
+        if network.isDenied { OpenSettingsButton() }
       }
     case .passwordNeeded, .tokenNeeded:
       ContentUnavailableView {
@@ -98,6 +100,15 @@ struct UnlockView: View {
       }
     }
   }
+}
+
+/// Starts its content afresh when another TV is chosen, so a page left open
+/// never shows one TV's state while acting on another.
+struct PerTV<Content: View>: View {
+  @Environment(TVStore.self) private var store
+  @ViewBuilder var content: Content
+
+  var body: some View { content.id(store.selectedID) }
 }
 
 /// The TV in use, and the way to another, in a screen's toolbar.

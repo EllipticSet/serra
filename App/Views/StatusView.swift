@@ -61,7 +61,7 @@ struct StatusView: View {
           }
 
           Section {
-            NavigationLink { DashboardView(tab: "metrics", title: "Metrics") } label: { Label("Charts and History", systemImage: "chart.xyaxis.line") }
+            NavigationLink { PerTV { HistoryView() } } label: { Label("Charts and History", systemImage: "chart.xyaxis.line") }
           }
         }
         .refreshable { await store.refresh() }

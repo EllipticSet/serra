@@ -45,6 +45,7 @@ actor DemoTV {
   private var version = "0.202.0"
   private let latest = "0.203.0"
   private var autoCheck = true
+  private var keepsHistory = true
   private var update: JSON {
     ["ok": true, "installed": .string(version), "latest": .string(latest), "available": .bool(version != latest), "autoCheck": .bool(autoCheck),
      "notes": .string(String(localized: "A pretend update, to see how one is installed."))]
@@ -114,6 +115,12 @@ actor DemoTV {
       let modes = [("stock", "LG default"), ("clock", "Clock"), ("pelagia", "Pelagia"), ("starfield", "Starfield"), ("fireworks", "Fireworks")]
       return ["ok": true, "writable": true, "available": true, "current": .string(saver),
               "modes": .array(modes.map { ["id": .string($0.0), "label": .string($0.1), "available": true] })]
+    case "/api/perf":
+      return performance(query["range"] ?? "5m")
+    case "/api/history":
+      return watchTime(days: 31)
+    case "/api/tv-activity":
+      return ["ok": true, "events": .array(events().reversed())]
     case "/api/update":
       return update
     default:
@@ -137,6 +144,7 @@ actor DemoTV {
     let value = body["value"]
     switch body["action"].string {
     case "updateCheck": return update
+    case "setHistoryEnabled": keepsHistory = value.isTrue
     case "updateAutoCheck":
       autoCheck = value.isTrue
       return update
@@ -172,6 +180,63 @@ actor DemoTV {
     default: break
     }
     return ["ok": true]
+  }
+
+  /// An evening's changes, by hours ago.
+  private func events() -> [JSON] {
+    let now = Date.now.timeIntervalSince1970 * 1000
+    let list: [(Double, String, String?, Bool)] = [
+      (20, "off", nil, false), (9, "on", nil, false), (8.9, "app", "Live TV", true), (6.5, "app", "Netflix", false),
+      (4.2, "screenOff", nil, false), (3.6, "on", nil, false), (3.5, "app", "YouTube", false), (0.6, "app", "PlayStation 5", true),
+    ]
+    return list.map { hours, kind, title, isInput in
+      ["t": .number(now - hours * 3_600_000), "kind": .string(kind), "title": title.map { .string($0) } ?? .null, "input": .bool(isInput)]
+    }
+  }
+
+  private func performance(_ range: String) -> JSON {
+    let now = Date.now.timeIntervalSince1970 * 1000
+    let step = range == "24h" ? 60_000.0 : 5000.0
+    let span = range == "24h" ? 86_400_000.0 : range == "1h" ? 3_600_000.0 : 300_000.0
+    var columns: [String: [JSON]] = [:]
+    for time in stride(from: (now - span) / step, through: now / step, by: 1).map({ $0.rounded(.up) * step }) where time <= now {
+      let ago = (now - time) / 3_600_000, isOff = (9.0..<20).contains(ago)
+      let slow = sin(time / 900_000), fast = sin(time / 23_000) * cos(time / 61_000)
+      let values: [(String, Double)] = [
+        ("t", time), ("cpu", isOff ? 3 + fast : 26 + slow * 9 + fast * 11), ("mem", isOff ? 520_000 : 760_000 + slow * 70_000 + fast * 9000),
+        ("rx", isOff ? 300 : max(2000, 1_900_000 + slow * 900_000 + fast * 1_400_000)), ("tx", isOff ? 120 : 60_000 + fast * 45_000),
+        ("temp", isOff ? 34 : 45 + slow * 4 + fast),
+      ]
+      for (key, value) in values { columns[key, default: []].append(.number(value)) }
+    }
+    let from = now - span, all = events()
+    return [
+      "ok": true, "range": .string(range), "now": .number(now), "from": .number(from), "step": .number(step),
+      "memTotal": 1_536_000, "since": .number(from), "samples": .object(columns.mapValues { .array($0) }),
+      "events": .array(all.filter { ($0["t"].double ?? 0) >= from }), "before": all.last { ($0["t"].double ?? 0) < from } ?? .null,
+    ]
+  }
+
+  private func watchTime(days: Int) -> JSON {
+    var hours: [String: JSON] = [:]
+    let calendar = Calendar.current, today = calendar.startOfDay(for: .now)
+    for day in 0..<days {
+      guard let start = calendar.date(byAdding: .day, value: -day, to: today) else { continue }
+      let plan: [(Int, String, Int)] = [
+        (8, "livetv", 900 + day * 37 % 1200), (19, "livetv", 1800 + day * 211 % 1700), (20, "netflix", 3400 - day * 97 % 1500),
+        (21, day % 3 == 0 ? "hdmi2" : "netflix", 3000 - day * 171 % 2400), (22, "youtube.leanback.v4", day * 331 % 2700),
+        (22, "screen_saver", day * 53 % 500),
+      ]
+      for (hour, key, seconds) in plan where seconds > 0 {
+        guard let date = calendar.date(byAdding: .hour, value: hour, to: start), date < .now else { continue }
+        let stamp = String(date.ISO8601Format().prefix(13))
+        var values = hours[stamp] ?? .object([:])
+        values[key] = .number(Double(seconds))
+        hours[stamp] = values
+      }
+    }
+    return ["ok": true, "enabled": .bool(keepsHistory), "clockSet": true, "hours": .object(hours),
+            "titles": ["livetv": "Live TV", "netflix": "Netflix", "hdmi2": "PlayStation 5", "youtube.leanback.v4": "YouTube"]]
   }
 
   private func show(_ id: String, from list: [(String, String)], prefix: String) {

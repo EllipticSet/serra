@@ -41,12 +41,12 @@ struct MoreView: View {
 
         if store.isOnline {
           Section("Look After It") {
-            NavigationLink { PrivacyView() } label: { Label("Privacy", systemImage: "hand.raised.fill") }
+            NavigationLink { PerTV { PrivacyView() } } label: { Label("Privacy", systemImage: "hand.raised.fill") }
             if store.isOLED {
-              NavigationLink { OLEDCareView() } label: { Label("OLED Care", systemImage: "sparkles.tv") }
+              NavigationLink { PerTV { OLEDCareView() } } label: { Label("OLED Care", systemImage: "sparkles.tv") }
             }
-            NavigationLink { ScreenSaverView() } label: { Label("Screen Saver", systemImage: "moon.zzz.fill") }
-            NavigationLink { UpdateView() } label: {
+            NavigationLink { PerTV { ScreenSaverView() } } label: { Label("Screen Saver", systemImage: "moon.zzz.fill") }
+            NavigationLink { PerTV { UpdateView() } } label: {
               LabeledContent {
                 if let version = store.availableUpdate { Text(version) }
               } label: {
@@ -65,7 +65,7 @@ struct MoreView: View {
 
           Section {
             ForEach(Self.dashboard, id: \.0) { tab, title, symbol in
-              NavigationLink { DashboardView(tab: tab, title: title) } label: { Label(title, systemImage: symbol) }
+              NavigationLink { PerTV { DashboardView(tab: tab, title: title) } } label: { Label(title, systemImage: symbol) }
             }
           } header: {
             Text("Web Dashboard")
