@@ -165,7 +165,7 @@ struct RemoteView: View {
   private var playback: some View {
     HStack(spacing: 14) {
       RemoteKey("Rewind", systemImage: "backward.fill") { media("rewind") }
-      RemoteKey("Play or Pause", systemImage: "playpause.fill") { media("playpause") }
+      RemoteKey("Play or Pause", systemImage: "playpause.fill") { media("playPause") }
       RemoteKey("Stop", systemImage: "stop.fill") { media("stop") }
       RemoteKey("Fast Forward", systemImage: "forward.fill") { media("fastForward") }
     }

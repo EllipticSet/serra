@@ -54,7 +54,8 @@ final class TVStore {
     } else {
       tvs.append(tv)
     }
-    Keychain.save(credentials, for: tv.id)
+    // Added again without any, it keeps the ones it had.
+    if credentials != TVCredentials() { Keychain.save(credentials, for: tv.id) }
     selectedID = tv.id
     persist()
     connect()
