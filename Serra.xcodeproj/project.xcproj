@@ -15,11 +15,11 @@
       "kind": "folder",
       "path": "App",
       "target-membership": [
-        "New Project",
+        "Serra",
       ],
       "membership-exceptions": [
         {
-          "target": "New Project",
+          "target": "Serra",
           "exclusions": [
             "Info.plist",
           ],
@@ -29,27 +29,50 @@
       "kind": "group",
       "name": "Products",
       "children": [
-        { "path": "<PRODUCTS>/New Project.app", "id": "6FCFE669AD08195F38AEBFAD", "index": false },
+        { "path": "<PRODUCTS>/Serra.app", "id": "6FCFE669AD08195F38AEBFAD", "type": "wrapper.application", "index": false },
+        { "path": "<PRODUCTS>/Serra Widget Extension.appex", "id": "57F5D2E030E6A7F200676982", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "Serra/copy/Embed Foundation Extensions", "header-preservation": "remove-on-copy" } ] },
+      ],
+    }, {
+      "kind": "folder",
+      "path": "Widget Extension",
+      "target-membership": [
+        "Serra Widget Extension",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "Serra Widget Extension",
+          "exclusions": [
+            "Info.plist",
+          ],
+        },
       ],
     },
+    { "kind": "folder", "path": "Shared", "target-membership": [ "Serra", "Serra Widget Extension" ] },
   ],
   "targets": [
     {
-      "name": "New Project",
+      "name": "Serra",
       "id": "DABFF7B1B589EBC2B3F90E6E",
-      "product": "Products/New Project.app",
+      "product": "Products/Serra.app",
       "product-type": "application",
       "legacy-provisioning-style": "automatic",
-      "legacy-team-id": "S6UL2JX862",
+      "dependencies": [
+        "Serra Widget Extension",
+      ],
       "build-phases": [
         "compile-sources",
         "resources",
+        {
+          "kind": "copy",
+          "name": "Embed Foundation Extensions",
+          "bundle-base-path": "plugins-directory",
+        },
       ],
       "build-settings": {
         "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
         "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
         "CODE_SIGN_IDENTITY": "iPhone Developer",
-        "CURRENT_PROJECT_VERSION": "1",
+        "CURRENT_PROJECT_VERSION": "0",
         "INFOPLIST_FILE": "App/Info.plist",
         "IPHONEOS_DEPLOYMENT_TARGET": "26.0",
         "LD_RUNPATH_SEARCH_PATHS": [
@@ -57,9 +80,42 @@
           "@executable_path/Frameworks",
         ],
         "MARKETING_VERSION": "1.0",
-        "PRODUCT_BUNDLE_IDENTIFIER": "app.bitrig.new.6d106b16-8a41-4b5a-99df-2c0543c02ed1",
+        "PRODUCT_BUNDLE_IDENTIFIER": "org.bg.serra",
         "PRODUCT_NAME": "$(TARGET_NAME)",
         "SDKROOT": "iphoneos",
+        "SWIFT_EMIT_LOC_STRINGS": "YES",
+        "SWIFT_VERSION": "5.0",
+        "TARGETED_DEVICE_FAMILY": "1",
+      },
+    }, {
+      "name": "Serra Widget Extension",
+      "id": "57F5D2DF30E6A7F200676982",
+      "product": "Products/Serra Widget Extension.appex",
+      "product-type": "app-extension",
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+      ],
+      "build-settings": {
+        "CODE_SIGN_IDENTITY": "iPhone Developer",
+        "CURRENT_PROJECT_VERSION": "0",
+        "GENERATE_INFOPLIST_FILE": "YES",
+        "INFOPLIST_FILE": "Widget Extension/Info.plist",
+        "INFOPLIST_KEY_CFBundleDisplayName": "Serra",
+        "IPHONEOS_DEPLOYMENT_TARGET": "26.0",
+        "LD_RUNPATH_SEARCH_PATHS": [
+          "$(inherited)",
+          "@executable_path/Frameworks",
+          "@executable_path/../../Frameworks",
+        ],
+        "MARKETING_VERSION": "1.0",
+        "PRODUCT_BUNDLE_IDENTIFIER": "org.bg.serra.widget-extension",
+        "PRODUCT_NAME": "$(TARGET_NAME)",
+        "SDKROOT": "iphoneos",
+        "SKIP_INSTALL": "YES",
+        "SWIFT_ACTIVE_COMPILATION_CONDITIONS": "$(inherited) WIDGET_EXTENSION",
+        "SWIFT_EMIT_LOC_STRINGS": "YES",
         "SWIFT_VERSION": "5.0",
         "TARGETED_DEVICE_FAMILY": "1",
       },
@@ -100,7 +156,7 @@
     "COPY_PHASE_STRIP": "NO",
     "DEBUG_INFORMATION_FORMAT[config=Debug]": "dwarf",
     "DEBUG_INFORMATION_FORMAT[config=Release]": "dwarf-with-dsym",
-    "DEVELOPMENT_TEAM": "S6UL2JX862",
+    "DEVELOPMENT_TEAM": "",
     "ENABLE_NS_ASSERTIONS[config=Release]": "NO",
     "ENABLE_STRICT_OBJC_MSGSEND": "YES",
     "ENABLE_TESTABILITY[config=Debug]": "YES",
