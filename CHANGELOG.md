@@ -15,5 +15,6 @@ First release.
 - **Screen Saver** and **Glasshouse Update**: choose the TV's screen saver, and check for and install new versions of Glasshouse.
 - **Several TVs**: find them on the network, type an address or paste the dashboard's link, and switch between them.
 - **Web dashboard**: open the rest of Glasshouse's pages, such as IPTV and Home Assistant, inside the app.
+- **Widget**: a small remote on the Home Screen, in two sizes, whose mute key is colored while the TV is muted.
 - **App lock**: optional, with Face ID, Touch ID or the iPhone's passcode.
 - **Demo TV**: try the app without a TV.

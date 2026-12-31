@@ -54,6 +54,7 @@ struct MoreView: View {
               }
             }
             Button("Restart TV…", systemImage: "arrow.clockwise", role: .destructive) { isRestarting = true }
+              .listItemTint(.red)
               .disabled(!store.canPower)
               .alert("Restart the TV?", isPresented: $isRestarting) {
                 Button("Restart", role: .destructive) { store.run("reboot") }
@@ -84,7 +85,7 @@ struct MoreView: View {
           if let problem = lock.problem {
             Text(problem).foregroundStyle(.red)
           } else {
-            Text("Asked when Serra opens, and after more than a minute away. Your iPhone’s passcode works too.")
+            Text("Asked when Serra opens, and after more than a minute away. Your iPhone’s passcode works too. The widget works without it.")
           }
         }
 

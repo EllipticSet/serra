@@ -1,7 +1,7 @@
 {
   "InfoPlist": {
     "NSCameraUsageDescription": "Serra usa la fotocamera quando scatti una foto da caricare sulla TV dalla sua dashboard web.",
-    "NSFaceIDUsageDescription": "Serra usa Face ID per impedire ad altri di controllare la TV con questo iPhone.",
+    "NSFaceIDUsageDescription": "Serra usa Face ID per impedire ad altri di aprirla su questo iPhone.",
     "NSLocalNetworkUsageDescription": "Serra trova e controlla la TV con Glasshouse sulla tua rete di casa.",
     "NSPhotoLibraryAddUsageDescription": "Serra salva un’immagine nelle tue foto quando scegli di conservarne una dalla dashboard web della TV."
   },
@@ -36,7 +36,7 @@
     "App Installation": "Installazione app",
     "Apps": "App",
     "Apps and Inputs": "App e ingressi",
-    "Asked when Serra opens, and after more than a minute away. Your iPhone’s passcode works too.": "Richiesto all’apertura di Serra e dopo più di un minuto di assenza. Funziona anche il codice di iPhone.",
+    "Asked when Serra opens, and after more than a minute away. Your iPhone’s passcode works too. The widget works without it.": "Richiesto all’apertura di Serra e dopo più di un minuto di assenza. Funziona anche il codice di iPhone. Il widget funziona anche senza.",
     "Asks for a password or token": "Chiede una password o un token",
     "Aspect": "Formato",
     "Audio Format": "Formato audio",
@@ -76,6 +76,7 @@
     "Connect": "Connetti",
     "Connecting…": "Connessione…",
     "Control": "Controllo",
+    "Control the TV you’re using in Serra.": "Controlla la TV che stai usando in Serra.",
     "Couldn’t Load Privacy": "Impossibile caricare la privacy",
     "Couldn’t Load Screen Savers": "Impossibile caricare i salvaschermo",
     "Couldn’t Load Settings": "Impossibile caricare le impostazioni",
@@ -177,6 +178,7 @@
     "On Screen": "Sullo schermo",
     "On This Network": "Su questa rete",
     "Open": "Apri",
+    "Open Serra to get started.": "Apri Serra per iniziare.",
     "Open Settings": "Apri Impostazioni",
     "Or Type Its Address": "Oppure scrivi l’indirizzo",
     "Output": "Uscita",

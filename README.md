@@ -35,6 +35,7 @@ Serra is a native alternative to the web dashboard of [Glasshouse](https://githu
 - **OLED Care**: screen shift, logo dimming and the Pixel Refresher
 - **Screen saver and updates**: choose the TV's screen saver, see when a new version of Glasshouse is out and install it from the app
 - **Several TVs**: find them on your network and switch between them
+- **Widget**: a small remote on the Home Screen, with power, volume and mute, and arrows in the medium size
 - **App lock**: optional, with Face ID, Touch ID or your iPhone's passcode
 - **Demo TV**: try the app without a TV
 
@@ -113,7 +114,7 @@ shasum -a 256 Serra.ipa
    ```
 
 2. Open `Serra.xcodeproj` in Xcode 27 or later.
-3. Select the **Serra** target, open **Signing & Capabilities** and choose your own team. If the bundle identifier is already taken, change it to something unique.
+3. Select the **Serra** target, open **Signing & Capabilities** and choose your own team. Do the same for the **Serra Widget Extension** target. If the bundle identifier is already taken, change it to something unique in both, keeping `.widget-extension` at the end of the widget’s.
 4. Select your iPhone or a simulator and run the **Serra** scheme.
 
 The app has no third-party dependencies. The project was created with Bitrig.
@@ -129,6 +130,8 @@ To look around first, choose **Try Without a TV**.
 ### Good to know
 
 - Serra can switch on a TV in standby that is still on the network, but not one that is fully off.
+- The widget controls the TV you last used in Serra. If the TV asks for a password, its keys open the app instead. App lock protects only the app: the widget works without unlocking it.
+- Some sideloading tools ask whether to keep app extensions: keep them, or the widget won’t be there.
 - The touchpad appears only when the pointer is available in Glasshouse.
 - The automatic search looks for Glasshouse on port 8080, among the 254 addresses closest to your iPhone's. For any other setup, type the address.
 
@@ -147,6 +150,8 @@ What changed in each version is in the [changelog](CHANGELOG.md). Changes that t
 | `App/Models` | Saved TVs, the live state of the TV in use and JSON handling |
 | `App/Services` | Glasshouse's HTTP API, network search, touchpad, keychain, app lock and demo TV |
 | `App/Views` | One view for each tab, plus adding a TV, connection, lock and web dashboard |
+| `Shared` | What the app and the widget share: its keys and what it shows |
+| `Widget Extension` | The Home Screen widget |
 | `Localization` | Draft Italian translation, not in the app yet |
 
 ### Testing without a TV

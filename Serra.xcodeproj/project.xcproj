@@ -30,8 +30,24 @@
       "name": "Products",
       "children": [
         { "path": "<PRODUCTS>/Serra.app", "id": "6FCFE669AD08195F38AEBFAD", "type": "wrapper.application", "index": false },
+        { "path": "<PRODUCTS>/Serra Widget Extension.appex", "id": "57F5D2E030E6A7F200676982", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "Serra/copy/Embed Foundation Extensions", "header-preservation": "remove-on-copy" } ] },
+      ],
+    }, {
+      "kind": "folder",
+      "path": "Widget Extension",
+      "target-membership": [
+        "Serra Widget Extension",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "Serra Widget Extension",
+          "exclusions": [
+            "Info.plist",
+          ],
+        },
       ],
     },
+    { "kind": "folder", "path": "Shared", "target-membership": [ "Serra", "Serra Widget Extension" ] },
   ],
   "targets": [
     {
@@ -40,9 +56,17 @@
       "product": "Products/Serra.app",
       "product-type": "application",
       "legacy-provisioning-style": "automatic",
+      "dependencies": [
+        "Serra Widget Extension",
+      ],
       "build-phases": [
         "compile-sources",
         "resources",
+        {
+          "kind": "copy",
+          "name": "Embed Foundation Extensions",
+          "bundle-base-path": "plugins-directory",
+        },
       ],
       "build-settings": {
         "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
@@ -59,6 +83,38 @@
         "PRODUCT_BUNDLE_IDENTIFIER": "org.bg.serra",
         "PRODUCT_NAME": "$(TARGET_NAME)",
         "SDKROOT": "iphoneos",
+        "SWIFT_EMIT_LOC_STRINGS": "YES",
+        "SWIFT_VERSION": "5.0",
+        "TARGETED_DEVICE_FAMILY": "1",
+      },
+    }, {
+      "name": "Serra Widget Extension",
+      "id": "57F5D2DF30E6A7F200676982",
+      "product": "Products/Serra Widget Extension.appex",
+      "product-type": "app-extension",
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+      ],
+      "build-settings": {
+        "CODE_SIGN_IDENTITY": "iPhone Developer",
+        "CURRENT_PROJECT_VERSION": "1",
+        "GENERATE_INFOPLIST_FILE": "YES",
+        "INFOPLIST_FILE": "Widget Extension/Info.plist",
+        "INFOPLIST_KEY_CFBundleDisplayName": "Serra",
+        "IPHONEOS_DEPLOYMENT_TARGET": "26.0",
+        "LD_RUNPATH_SEARCH_PATHS": [
+          "$(inherited)",
+          "@executable_path/Frameworks",
+          "@executable_path/../../Frameworks",
+        ],
+        "MARKETING_VERSION": "1.0",
+        "PRODUCT_BUNDLE_IDENTIFIER": "org.bg.serra.widget-extension",
+        "PRODUCT_NAME": "$(TARGET_NAME)",
+        "SDKROOT": "iphoneos",
+        "SKIP_INSTALL": "YES",
+        "SWIFT_ACTIVE_COMPILATION_CONDITIONS": "$(inherited) WIDGET_EXTENSION",
         "SWIFT_EMIT_LOC_STRINGS": "YES",
         "SWIFT_VERSION": "5.0",
         "TARGETED_DEVICE_FAMILY": "1",

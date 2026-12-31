@@ -1,7 +1,8 @@
 import LocalAuthentication
 import SwiftUI
 
-/// Keeps the app shut until Face ID, Touch ID or the passcode opens it.
+/// Keeps the app shut until Face ID, Touch ID or the passcode opens it. The
+/// widget works regardless: iOS already stops it while the iPhone is locked.
 @MainActor @Observable
 final class AppLock {
   /// How long the app may be away before it asks again: long enough to answer

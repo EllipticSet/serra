@@ -31,15 +31,31 @@ final class TVStore {
   /// Values just set here, shown until the TV reports them: it answers a few
   /// seconds late, and a control would otherwise jump back.
   private var held: [String: (value: JSON, until: Date)] = [:]
-  /// When `update` was last read, and the version the TV ran then.
-  private var updateRead: (at: Date, version: String?)?
+  /// When to read `update` again, and the version the TV ran at the last read.
+  private var updateRead: (next: Date, version: String?)?
   private let defaults = UserDefaults.standard
 
   init() {
-    tvs = (defaults.data(forKey: "tvs")).flatMap { try? JSONDecoder().decode([SavedTV].self, from: $0) } ?? []
-    selectedID = defaults.string(forKey: "selectedTV").flatMap(UUID.init)
-    if !tvs.contains(where: { $0.id == selectedID }) { selectedID = tvs.first?.id }
+    (tvs, selectedID) = Self.saved()
     connect()
+  }
+
+  private nonisolated static func saved() -> (tvs: [SavedTV], selectedID: UUID?) {
+    let defaults = UserDefaults.standard
+    let tvs = (defaults.data(forKey: "tvs")).flatMap { try? JSONDecoder().decode([SavedTV].self, from: $0) } ?? []
+    let id = defaults.string(forKey: "selectedTV").flatMap(UUID.init)
+    return (tvs, tvs.contains { $0.id == id } ? id : tvs.first?.id)
+  }
+
+  /// Reaches the TV in use without its live state, for the widget.
+  nonisolated static func savedClient() -> TVClient? {
+    let (tvs, id) = saved()
+    return tvs.first { $0.id == id }.map(client)
+  }
+
+  private nonisolated static func client(for tv: SavedTV) -> TVClient {
+    TVClient(host: tv.host, port: tv.port, credentials: tv.isDemo ? TVCredentials() : Keychain.load(tv.id),
+             demo: tv.isDemo ? .shared : nil)
   }
 
   var selected: SavedTV? { tvs.first { $0.id == selectedID } }
@@ -130,9 +146,12 @@ final class TVStore {
     inputs = []
     held = [:]
     phase = .connecting
-    guard let tv = selected else { return }
-    client = TVClient(host: tv.host, port: tv.port, credentials: tv.isDemo ? TVCredentials() : Keychain.load(tv.id),
-                      demo: tv.isDemo ? .shared : nil)
+    guard let tv = selected else {
+      WidgetRemote.show(.noTV)
+      return
+    }
+    if WidgetState.current == .noTV { WidgetRemote.show(.ready) }
+    client = Self.client(for: tv)
   }
 
   /// Keeps the state current while the app is in front.
@@ -157,6 +176,7 @@ final class TVStore {
       guard isCurrent(client, id) else { return }
       stats = answer
       phase = .online
+      WidgetRemote.show(isMuted ? .muted : .ready)
       // Added while locked, it only had its address for a name.
       if let tv = selected, tv.name == tv.host, let name = answer["device"]["name"].string { rename(tv, to: name) }
       if inputs.isEmpty { await loadCatalogue() }
@@ -201,14 +221,17 @@ final class TVStore {
   /// one was just installed.
   private var isUpdateStale: Bool {
     guard let updateRead else { return true }
-    return Date.now.timeIntervalSince(updateRead.at) > 1800 || updateRead.version != stats["tvwebVersion"].string
+    return updateRead.next < .now || updateRead.version != stats["tvwebVersion"].string
   }
 
   /// Reads what the TV already knows, without having it ask GitHub.
   func loadUpdate() async {
     guard let client, let id = selectedID else { return }
-    updateRead = (.now, stats["tvwebVersion"].string)
+    let version = stats["tvwebVersion"].string
+    // Sooner if this fails, but not at every refresh: the TV may not offer it.
+    updateRead = (.now + 60, version)
     guard let answer = try? await client.get("/api/update"), isCurrent(client, id) else { return }
+    updateRead = (.now + 1800, version)
     update = answer
   }
 
@@ -246,6 +269,7 @@ final class TVStore {
     if let hold { held[hold] = (value, .now + 6) }
     do {
       try await client.control(action, value)
+      if hold == "muted" { WidgetRemote.show(value.isTrue ? .muted : .ready) }
       return true
     } catch is CancellationError {
       return false

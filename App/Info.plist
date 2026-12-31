@@ -131,6 +131,6 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Serra uses the camera when you take a photo to upload to your TV from its web dashboard.</string>
 	<key>NSFaceIDUsageDescription</key>
-	<string>Serra uses Face ID to keep others from controlling your TV with this iPhone.</string>
+	<string>Serra uses Face ID to keep others from opening it on this iPhone.</string>
 </dict>
 </plist>
