@@ -299,16 +299,22 @@ struct UpdateView: View {
   }
 }
 
+extension EnvironmentValues {
+  /// Set to go to Glasshouse Update, in More.
+  @Entry var opensUpdate = Binding.constant(false)
+}
+
 /// Tells of a new Glasshouse version until it is installed or put away.
 struct UpdateNotice: View {
   @Environment(TVStore.self) private var store
   /// The TV and version put away, so the next one shows again.
   @AppStorage("hiddenUpdate") private var hidden = ""
+  @Environment(\.opensUpdate) private var opensUpdate
 
   var body: some View {
     if let version = store.availableUpdate, let id = store.selectedID, hidden != "\(id) \(version)" {
       HStack(spacing: 0) {
-        NavigationLink { PerTV { UpdateView() } } label: {
+        Button { opensUpdate.wrappedValue = true } label: {
           HStack(spacing: 12) {
             Image(systemName: "arrow.down.circle.fill").font(.title2).foregroundStyle(.tint)
               .accessibilityHidden(true)

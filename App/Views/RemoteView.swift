@@ -146,7 +146,8 @@ struct RemoteView: View {
           } label: {
             HStack(spacing: 8) {
               if input.picture != nil {
-                TVImage(address: input.picture, corner: 4) { Color.clear }.frame(width: 22, height: 22)
+                TVImage(address: input.picture, corner: 4, iconStyle: isOn ? AnyShapeStyle(.background) : AnyShapeStyle(.tint)) { Color.clear }
+                  .frame(width: 22, height: 22)
               }
               Text(input.title).font(.subheadline.weight(.medium)).lineLimit(1)
             }

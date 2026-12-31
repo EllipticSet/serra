@@ -84,13 +84,15 @@ struct TVImage<Fallback: View>: View {
   @Environment(TVStore.self) private var store
   let address: String?
   var corner: CGFloat = 0
+  /// Colors an icon from Serra's gallery; other images keep their own colors.
+  var iconStyle = AnyShapeStyle(.tint)
   @ViewBuilder var fallback: Fallback
   @State private var image: UIImage?
 
   var body: some View {
     Group {
       if let image, address != nil {
-        Image(uiImage: image).resizable().scaledToFit().clipShape(.rect(cornerRadius: corner))
+        Image(uiImage: image).resizable().scaledToFit().clipShape(.rect(cornerRadius: corner)).foregroundStyle(iconStyle)
       } else {
         fallback
       }
@@ -102,7 +104,7 @@ struct TVImage<Fallback: View>: View {
       let key = "\(tv)\(address)" as NSString
       if let known = TVImageCache.images.object(forKey: key) {
         image = known
-      } else if let data = await client.image(at: address), let loaded = UIImage(data: data), !Task.isCancelled {
+      } else if let data = await client.image(at: address), let loaded = UIImage(data: data).map(IconPicture.tintable), !Task.isCancelled {
         TVImageCache.images.setObject(loaded, forKey: key)
         image = loaded
       }
@@ -112,4 +114,49 @@ struct TVImage<Fallback: View>: View {
 
 private enum TVImageCache {
   static let images = NSCache<NSString, UIImage>()
+}
+
+/// The icons of Serra's gallery, as the TV keeps them: pictures in one green,
+/// by which they are known again and drawn in the app's own colors.
+enum IconPicture {
+  /// The accent color's lighter variant, which stands out on the TV's dark pages.
+  private static let color: [UInt8] = [71, 212, 156]
+
+  static func png(of symbol: String) -> Data? {
+    let side = 360.0, room = side * 0.75
+    let green = UIColor(red: Double(color[0]) / 255, green: Double(color[1]) / 255, blue: Double(color[2]) / 255, alpha: 1)
+    guard let image = UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 200))?
+      .withTintColor(green, renderingMode: .alwaysOriginal) else { return nil }
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = 1
+    format.opaque = false
+    format.preferredRange = .standard
+    let scale = min(room / image.size.width, room / image.size.height)
+    let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+    return UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).pngData { _ in
+      image.draw(in: CGRect(origin: CGPoint(x: (side - size.width) / 2, y: (side - size.height) / 2), size: size))
+    }
+  }
+
+  /// Lets the app color the image if it is one of the gallery's.
+  static func tintable(_ image: UIImage) -> UIImage {
+    let side = 120
+    guard let source = image.cgImage, let space = CGColorSpace(name: CGColorSpace.sRGB),
+          let context = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4,
+                                  space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return image }
+    // Smoothing would change the color near the edges.
+    context.interpolationQuality = .none
+    context.draw(source, in: CGRect(x: 0, y: 0, width: side, height: side))
+    guard let data = context.data else { return image }
+    let bytes = UnsafeRawBufferPointer(start: data, count: side * side * 4)
+    var solid = 0, clear = 0
+    for start in stride(from: 0, to: bytes.count, by: 4) {
+      let alpha = bytes[start + 3]
+      if alpha == 0 { clear += 1 }
+      guard alpha > 250 else { continue }
+      solid += 1
+      for channel in 0..<3 where abs(Int(bytes[start + channel]) - Int(color[channel])) > 6 { return image }
+    }
+    return solid > 0 && clear > side * side / 4 ? image.withRenderingMode(.alwaysTemplate) : image
+  }
 }

@@ -1,501 +1,1569 @@
 {
-  "sourceLanguage": "en",
-  "strings": {
-    "%@ of %@ Gbps": {},
-    "%@ today": {},
-    "%@ – %@": {},
-    "%@/s": {},
-    "%lld or more": {},
-    "%lld-bit": {},
-    "1 Hour": {},
-    "192.168.1.50": {},
-    "24 Hours": {},
-    "30 Days": {},
-    "5 Minutes": {},
-    "7 Days": {},
-    "A console’s controller presses nothing on the TV.": {},
-    "A light sleep instead of shutting down, so the TV comes back faster. LG calls it Quick Start+.": {},
-    "A pretend TV to try the app": {},
-    "A pretend update, to see how one is installed.": {},
-    "About Serra": {},
-    "Activity": {},
-    "Add a Limit": {},
-    "Aerial": {},
-    "AI Picture": {},
-    "Access": {},
-    "Accessibility": {},
-    "Ad tracking": {},
-    "Add": {},
-    "Add TV": {},
-    "Add TV…": {},
-    "Add Your TV": {},
-    "Address": {},
-    "Adjust": {},
-    "Ads and Tracking": {},
-    "Advertisers tracking the TV across apps.": {},
-    "All Channels": {},
-    "All Metrics": {},
-    "All OLED Settings": {},
-    "All Privacy Settings": {},
-    "All of LG’s Servers": {},
-    "All Settings": {},
-    "All System Settings": {},
-    "Always Ready": {},
-    "Ambient Light": {},
-    "App Installation": {},
-    "Apps and Inputs": {},
-    "Apps": {},
-    "Asked when Serra opens, and after more than a minute away. Your iPhone’s passcode works too. The widget works without it.": {},
-    "Asks for a password or token": {},
-    "Asks for the PIN": {},
-    "Aspect": {},
-    "Audio Format": {},
-    "Audio Sync": {},
-    "Auto": {},
-    "AV": {},
-    "Average %@ · Peak %@": {},
-    "Back": {},
-    "Background Light": {},
-    "Backlight": {},
-    "Bandwidth": {},
-    "Bedtime": {},
-    "Being read by the TV": {},
-    "Block Servers": {},
-    "Blocked, or asks for a sign-in": {},
-    "Blocking all of LG’s servers also stops its app store and updates.": {},
-    "Blue": {},
-    "Both protect the panel from burn-in: one moves the picture slightly, the other dims parts that never change.": {},
-    "Brightness": {},
-    "Buttons": {},
-    "Cable": {},
-    "Cable only": {},
-    "Cancel": {},
-    "Cancel Pixel Refresher": {},
-    "Can’t be played on this TV": {},
-    "Can’t Reach the TV": {},
-    "Can’t reach the TV. Check that it’s on and on the same network.": {},
-    "Ch": {},
-    "Changes of app, input and power appear here.": {},
-    "Channel Down": {},
-    "Channel Name or Number": {},
-    "Channel Up": {},
-    "Channels": {},
-    "Channels and IPTV": {},
-    "Charts and History": {},
-    "Check for Updates": {},
-    "Check Now": {},
-    "Check that it’s on, that your iPhone is on the same network, and that Serra may use the local network in Settings › Privacy & Security. A TV that is fully off can’t be switched on from here.": {},
-    "Check Automatically": {},
-    "Choose Picture…": {},
-    "Color": {},
-    "Component": {},
-    "Connected For": {},
-    "Copy Protection": {},
-    "Couldn’t ask GitHub. Try again later.": {},
-    "Couldn’t Load the History": {},
-    "Couldn’t Load This Page": {},
-    "Daily Limit": {},
-    "Device seen, no signal": {},
-    "Download": {},
-    "Edits this input": {},
-    "Entertainment Area": {},
-    "Extreme": {},
-    "Favorite": {},
-    "Favorites": {},
-    "For when someone falls asleep or goes out with the TV on. It warns a minute before, and any button on the remote keeps it on. Using Serra counts too.": {},
-    "From": {},
-    "Gathering Readings": {},
-    "Get the New Version": {},
-    "Glasshouse can count how long each app and input is on screen. The record covers everyone who uses the TV, and stays on it for about a year.": {},
-    "Glasshouse started at %@, so the charts begin there.": {},
-    "Glasshouse uses this name too. Leave it empty to go back to %@.": {},
-    "Go to Home": {},
-    "HDMI %lld": {},
-    "HDMI %lld, through %@": {},
-    "HDMI Signal": {},
-    "Hidden": {},
-    "Hue Sync is busy or not ready. Check that its bridge is on and connected.": {},
-    "Icon": {},
-    "In Use": {},
-    "Input Bar and No Signal Screen": {},
-    "Intensity": {},
-    "It counts with Watch Time, which is off. Turn it on in Status, under Charts and History.": {},
-    "Keep Watch Time": {},
-    "Keeps the TV on the network with the screen dark. Uses more power than normal standby.": {},
-    "Last Opened First": {},
-    "Lets devices on your network switch the TV on from standby. Needs Quick Boot.": {},
-    "LG’s list of inputs": {},
-    "License": {},
-    "Limit Screen Time": {},
-    "Link Errors": {},
-    "Linked, not on screen": {},
-    "Live TV": {},
-    "Low %@ · High %@": {},
-    "Media server": {},
-    "Moderate": {},
-    "Neither Hue Sync nor PicCap answers on the TV right now.": {},
-    "Network": {},
-    "Never": {},
-    "Nightly Power-Down": {},
-    "No Activity Yet": {},
-    "No Limit": {},
-    "No longer available": {},
-    "No longer in its source": {},
-    "No PIN is set on Glasshouse any more. Close this and try again.": {},
-    "No signal": {},
-    "None": {},
-    "Nothing connected": {},
-    "Nothing counted yet.": {},
-    "Notifications are off for Serra, so a new version shows only here. You can allow them in Settings.": {},
-    "Offline or unreachable": {},
-    "On Glasshouse Home only": {},
-    "On screen": {},
-    "On the Web Dashboard": {},
-    "Once the TV is off, Serra may not reach it or switch it back on. You may need its own remote.": {},
-    "Only Warn": {},
-    "Open Settings": {},
-    "Opens it on the TV": {},
-    "Order": {},
-    "Peak %@ down": {},
-    "Performance": {},
-    "Picture Steady For": {},
-    "PIN": {},
-    "Playing": {},
-    "Power actions are turned off in Glasshouse’s settings, so the TV can’t be switched off.": {},
-    "Protected, can’t be played here": {},
-    "Quick Boot": {},
-    "Reading Channels…": {},
-    "Remote Not Used": {},
-    "Report a Problem": {},
-    "Resolution": {},
-    "Satellite": {},
-    "Say When It Starts": {},
-    "Screen Capture": {},
-    "Screen saver ended": {},
-    "Screen saver started": {},
-    "Screen saver": {},
-    "Screen Share": {},
-    "Screen Time Limits": {},
-    "Sends the colors on screen to Hyperion or HyperHDR, which light the room.": {},
-    "Serra %@ is available": {},
-    "Serra on GitHub": {},
-    "Set Up": {},
-    "Shaded: the TV or its screen was off.": {},
-    "Show All": {},
-    "Show": {},
-    "Show This Input": {},
-    "Sources, Guide and Recordings": {},
-    "Standby Light": {},
-    "Start Automatically": {},
-    "Stay Connected When Off": {},
-    "Stay On in Game Mode": {},
-    "Subtle": {},
-    "Swipe left on a limit to remove it.": {},
-    "Switch Off After": {},
-    "Switch Off by Itself": {},
-    "Switch the TV Off": {},
-    "Switched off with the remote, the TV shows a clock or artwork instead of going dark. It uses almost as much power as when it’s on. The first time, the TV asks for OK on the remote.": {},
-    "Sync with the Screen": {},
-    "Tap to see what’s new and download it.": {},
-    "That picture couldn’t be opened.": {},
-    "That PIN isn’t right.": {},
-    "The 4 digits set on Glasshouse for locked channels. Serra doesn’t keep them.": {},
-    "The charts fill in as the TV takes a reading every few seconds.": {},
-    "The last 24 hours, newest first. Cleared when Glasshouse restarts.": {},
-    "The name changes only in Serra, not on the TV.": {},
-    "The order and hidden inputs apply to Serra, Glasshouse Home and its input bar. LG’s own list of inputs doesn’t change.": {},
-    "The picture is kept on the TV, and Glasshouse Home shows it too.": {},
-    "The small light on the front while the TV is off. It does nothing on a TV without one.": {},
-    "The TV can’t be reached in these hours while it’s off.": {},
-    "The TV couldn’t open this channel.": {},
-    "The TV is going through its sources.": {},
-    "The TV looks for new versions by itself, and Serra tells you when there’s one.": {},
-    "Choose TV": {},
-    "Clarity": {},
-    "Close": {},
-    "Close All Apps": {},
-    "Close App": {},
-    "Close all apps?": {},
-    "Colour": {},
-    "Colour Management": {},
-    "Compensation": {},
-    "Connect": {},
-    "Connecting…": {},
-    "Control": {},
-    "Couldn’t Load Privacy": {},
-    "Couldn’t Load Screen Savers": {},
-    "Couldn’t Load Settings": {},
-    "Couldn’t Open the Dashboard": {},
-    "Delete a Character": {},
-    "Demo TV": {},
-    "Devices": {},
-    "Dismiss Screen Saver": {},
-    "Down": {},
-    "Drag to move, tap to click": {},
-    "Dynamic Range": {},
-    "Edit %@": {},
-    "Edit TV": {},
-    "Energy Saving": {},
-    "Enter": {},
-    "Enter the token from its config.json.": {},
-    "Equaliser": {},
-    "Everything else Glasshouse can do, from the TV’s own pages.": {},
-    "Everything here is off": {},
-    "Fast Forward": {},
-    "Fine Tuning": {},
-    "Firmware": {},
-    "First select a text field on the TV.": {},
-    "Game": {},
-    "Glasshouse": {},
-    "Glasshouse %@": {},
-    "Glasshouse Guide": {},
-    "Glasshouse Update": {},
-    "Glasshouse on GitHub": {},
-    "Glasshouse restarts and is away for a moment. The TV stays on.": {},
-    "Green": {},
-    "Guide": {},
-    "HDMI": {},
-    "HDMI 1": {},
-    "HDMI 2": {},
-    "HDMI 3": {},
-    "HDMI 4": {},
-    "Hide": {},
-    "High": {},
-    "Home": {},
-    "Home Assistant": {},
-    "Home Screen": {},
-    "Hours of Use": {},
-    "In memory": {},
-    "Info": {},
-    "Inputs": {},
-    "Install": {},
-    "Install Update…": {},
-    "Install the update?": {},
-    "Installed": {},
-    "Installed. Glasshouse is restarting.": {},
-    "It comes back in about a minute.": {},
-    "It takes about an hour once the TV is off, and wears the panel a little. Use it only for marks that stay on screen.": {},
-    "Its saved token or sign-in is deleted from this iPhone too. Nothing changes on the TV.": {},
-    "Its settings go back to LG’s defaults for what is on screen.": {},
-    "Kept in this iPhone’s keychain, so you don’t have to enter it again.": {},
-    "Keyboard": {},
-    "LG identifying what you watch, to target ads at you.": {},
-    "LG’s ad servers can be reached": {},
-    "Latest": {},
-    "Left": {},
-    "Left %lld": {},
-    "Light": {},
-    "Locked": {},
-    "Locked TV": {},
-    "Logo Dimming": {},
-    "Look After It": {},
-    "Looking for TVs…": {},
-    "Made possible by Glasshouse": {},
-    "Maximum": {},
-    "Medium": {},
-    "Memory": {},
-    "Metrics": {},
-    "Minimum": {},
-    "Mode": {},
-    "Model": {},
-    "More": {},
-    "More Keys": {},
-    "Motion": {},
-    "Mute": {},
-    "Name": {},
-    "Next Pixel Refresher": {},
-    "Next Automatic Compensation": {},
-    "No TV found. Check that it’s on, that Glasshouse is running, and that Serra may use the local network in Settings › Privacy & Security.": {},
-    "No sign-in needed": {},
-    "Not available for what is on screen now.": {},
-    "Not in the Demo": {},
-    "Not reachable": {},
-    "Not scheduled": {},
-    "Nothing to Adjust": {},
-    "Now showing %@.": {},
-    "OK": {},
-    "OLED Care": {},
-    "OLED Light": {},
-    "OLED Panel": {},
-    "Off": {},
-    "On": {},
-    "On For": {},
-    "On Screen": {},
-    "On This Network": {},
-    "Open": {},
-    "Or Type Its Address": {},
-    "Output": {},
-    "Passcode": {},
-    "Password": {},
-    "Picture": {},
-    "Picture Mode": {},
-    "Pixel Refresher": {},
-    "Play or Pause": {},
-    "Pointer": {},
-    "Power": {},
-    "Previews and Options": {},
-    "Privacy": {},
-    "Processor": {},
-    "Red": {},
-    "Refresh Rate": {},
-    "Reload": {},
-    "Remote": {},
-    "Remote Buttons": {},
-    "Remote Battery": {},
-    "Remove": {},
-    "Remove TV…": {},
-    "Remove this TV?": {},
-    "Require %@": {},
-    "Reset": {},
-    "Reset This Picture Mode…": {},
-    "Reset this picture mode?": {},
-    "Restart": {},
-    "Restart TV…": {},
-    "Restart the TV?": {},
-    "Rewind": {},
-    "Right": {},
-    "Right %lld": {},
-    "Run Pixel Refresher…": {},
-    "Run at Next Standby": {},
-    "Run the Pixel Refresher?": {},
-    "Runs at the next standby": {},
-    "Save": {},
-    "Screen Saver": {},
-    "Screen off": {},
-    "Screen recognition": {},
-    "Screen recognition is on": {},
-    "Screen Shift": {},
-    "Scroll": {},
-    "Search Again": {},
-    "Security": {},
-    "Serra Is Locked": {},
-    "Serra controls a rooted LG TV that runs Glasshouse, straight over your home network. No account, no cloud.": {},
-    "Serra is an independent app. It isn’t made by the Glasshouse project or by LG.": {},
-    "Serra wouldn’t exist without Glasshouse, the open source project by Rory Gallagher and its contributors that gives you back control of your LG TV. Thank you!": {},
-    "Server and Password": {},
-    "Set a passcode on this iPhone first, in Settings.": {},
-    "Settings": {},
-    "Showing": {},
-    "Sign in with the password set on its dashboard.": {},
-    "Signal": {},
-    "Signed in": {},
-    "Sleep Timer": {},
-    "Something answered at this address, but it isn’t Glasshouse.": {},
-    "Sound": {},
-    "Standby": {},
-    "Start Screen Saver": {},
-    "Status": {},
-    "Still on: %lld": {},
-    "Stop": {},
-    "Storage Health": {},
-    "Subtitles": {},
-    "Subtitles and Accessibility": {},
-    "Switch Off": {},
-    "Switch On": {},
-    "System": {},
-    "The TV no longer has this channel.": {},
-    "The TV warns five minutes before a limit, and acts a minute after it’s reached.": {},
-    "The TV’s clock isn’t set yet. The limits apply once it is.": {},
-    "The TV’s clock isn’t set yet. The time since it started is added once it is.": {},
-    "Then": {},
-    "This TV’s remote can’t be read, so Glasshouse can’t tell when it’s in use.": {},
-    "This version of Glasshouse doesn’t keep it.": {},
-    "This version of Glasshouse doesn’t offer this. Updating it may add it.": {},
-    "Time Range": {},
-    "To": {},
-    "Today": {},
-    "Today So Far": {},
-    "Total": {},
-    "Turn off %@?": {},
-    "Turn On": {},
-    "Turn the Screen Off": {},
-    "Turn the TV on to open a channel.": {},
-    "Turning it off stops the counting. What was already recorded stays on the TV.": {},
-    "TV Guide": {},
-    "TV off": {},
-    "TV on": {},
-    "TV": {},
-    "TV address": {},
-    "TVs": {},
-    "Temperature": {},
-    "Text to type on the TV": {},
-    "Thanks": {},
-    "That password isn’t right.": {},
-    "That token isn’t right.": {},
-    "The TV asks GitHub for the latest version.": {},
-    "The TV didn’t accept the command.": {},
-    "The TV didn’t do that": {},
-    "The TV shows it over apps, not over HDMI or live TV.": {},
-    "The password travels unencrypted over your home network, as with the web dashboard. Serra doesn’t keep it.": {},
-    "These pages come from the TV itself. Add your TV to open them.": {},
-    "This TV Is Locked": {},
-    "This TV asks for its dashboard password.": {},
-    "This TV asks for its token.": {},
-    "This TV doesn’t offer these settings, or not for what is on screen.": {},
-    "Timers": {},
-    "Token": {},
-    "Token saved": {},
-    "Too many tries. Wait a minute, then try again.": {},
-    "Tools": {},
-    "Touch and hold a chart to read any moment.": {},
-    "Touchpad": {},
-    "Try Again": {},
-    "Try Without a TV": {},
-    "Turn Everything Off": {},
-    "Turn Off": {},
-    "Turn Screen Off, Keep Sound": {},
-    "Turn Screen On": {},
-    "Type on TV": {},
-    "Unlock": {},
-    "Unlock Serra to control your TV.": {},
-    "Unlock TV": {},
-    "Unmute": {},
-    "Up": {},
-    "Update Available": {},
-    "Upload": {},
-    "USB": {},
-    "Use the Standard Icon": {},
-    "Version": {},
-    "Video": {},
-    "Vol": {},
-    "Volume": {},
-    "Volume Buttons Count": {},
-    "Volume Down": {},
-    "Volume Up": {},
-    "Wake-on-LAN": {},
-    "Watch": {},
-    "Watch Time Is Off": {},
-    "Watch Time": {},
-    "Web Dashboard": {},
-    "What’s New": {},
-    "When Nobody Uses the Remote": {},
-    "When off, changing the volume doesn’t keep the TV on.": {},
-    "When the TV Is Off": {},
-    "When this is on, Serra asks GitHub about once a day and notifies you of a new version. Nothing about you or your TV is sent.": {},
-    "White Balance": {},
-    "Whole TV": {},
-    "Wi-Fi": {},
-    "With Games": {},
-    "With Video": {},
-    "Yellow": {},
-    "You can also paste the dashboard’s link. If it holds a token, Serra keeps it in the keychain.": {},
-    "You have the latest version.": {},
-    "You have the latest version. Last checked %@.": {},
-    "Your Order": {},
-    "Your Philips Hue lights follow the colors on screen. Starting can take a few seconds.": {},
-    "Your TV, in your hand": {},
-    "server.language": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "en"
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@ – %@" : {
+
+    },
+    "%@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$@"
           }
         }
       }
     },
-    "webOS": {}
+    "%@ of %@ Gbps" : {
+
+    },
+    "%@ today" : {
+
+    },
+    "%@/s" : {
+      "comment" : "A speed, such as 3 MB/s"
+    },
+    "%lld or more" : {
+
+    },
+    "%lld-bit" : {
+
+    },
+    "1 Hour" : {
+
+    },
+    "5 Minutes" : {
+
+    },
+    "7 Days" : {
+
+    },
+    "24 Hours" : {
+
+    },
+    "30 Days" : {
+
+    },
+    "192.168.1.50" : {
+
+    },
+    "A console’s controller presses nothing on the TV." : {
+
+    },
+    "A light sleep instead of shutting down, so the TV comes back faster. LG calls it Quick Start+." : {
+
+    },
+    "A pretend TV to try the app" : {
+
+    },
+    "A pretend update, to see how one is installed." : {
+
+    },
+    "About Serra" : {
+
+    },
+    "Access" : {
+
+    },
+    "Accessibility" : {
+
+    },
+    "Activity" : {
+
+    },
+    "Ad tracking" : {
+
+    },
+    "Add" : {
+
+    },
+    "Add a Limit" : {
+
+    },
+    "Add TV" : {
+
+    },
+    "Add TV…" : {
+
+    },
+    "Add Your TV" : {
+
+    },
+    "Address" : {
+
+    },
+    "Adjust" : {
+
+    },
+    "Ads and Tracking" : {
+
+    },
+    "Advertisers tracking the TV across apps." : {
+
+    },
+    "Aerial" : {
+
+    },
+    "AI Picture" : {
+
+    },
+    "All Channels" : {
+
+    },
+    "All Metrics" : {
+
+    },
+    "All of LG’s Servers" : {
+
+    },
+    "All OLED Settings" : {
+
+    },
+    "All Privacy Settings" : {
+
+    },
+    "All Settings" : {
+
+    },
+    "All System Settings" : {
+
+    },
+    "Always Ready" : {
+
+    },
+    "Ambient Light" : {
+
+    },
+    "Antenna" : {
+
+    },
+    "Antenna Cable" : {
+
+    },
+    "App Installation" : {
+
+    },
+    "Apps" : {
+
+    },
+    "Apps and Inputs" : {
+
+    },
+    "Arcade Console" : {
+
+    },
+    "Asked when Serra opens, and after more than a minute away. Your iPhone’s passcode works too. The widget works without it." : {
+
+    },
+    "Asks for a password or token" : {
+
+    },
+    "Asks for the PIN" : {
+
+    },
+    "Aspect" : {
+
+    },
+    "Audio Format" : {
+
+    },
+    "Audio Sync" : {
+
+    },
+    "Auto" : {
+
+    },
+    "AV" : {
+
+    },
+    "Average %@ · Peak %@" : {
+
+    },
+    "Back" : {
+
+    },
+    "Background Light" : {
+
+    },
+    "Backlight" : {
+
+    },
+    "Bandwidth" : {
+
+    },
+    "Bedtime" : {
+
+    },
+    "Being read by the TV" : {
+
+    },
+    "Block Servers" : {
+
+    },
+    "Blocked, or asks for a sign-in" : {
+
+    },
+    "Blocking all of LG’s servers also stops its app store and updates." : {
+
+    },
+    "Blue" : {
+
+    },
+    "Both protect the panel from burn-in: one moves the picture slightly, the other dims parts that never change." : {
+
+    },
+    "Brightness" : {
+
+    },
+    "Buttons" : {
+
+    },
+    "Cable" : {
+
+    },
+    "Cable only" : {
+
+    },
+    "Camera" : {
+
+    },
+    "Can’t be played on this TV" : {
+
+    },
+    "Can’t Reach the TV" : {
+
+    },
+    "Can’t reach the TV. Check that it’s on and on the same network." : {
+
+    },
+    "Cancel" : {
+
+    },
+    "Cancel Pixel Refresher" : {
+
+    },
+    "Ch" : {
+
+    },
+    "Changes of app, input and power appear here." : {
+
+    },
+    "Channel Down" : {
+
+    },
+    "Channel Name or Number" : {
+
+    },
+    "Channel Up" : {
+
+    },
+    "Channels" : {
+
+    },
+    "Channels and IPTV" : {
+
+    },
+    "Charts and History" : {
+
+    },
+    "Check Automatically" : {
+
+    },
+    "Check for Updates" : {
+
+    },
+    "Check Now" : {
+
+    },
+    "Check that it’s on, that your iPhone is on the same network, and that Serra may use the local network in Settings › Privacy & Security. A TV that is fully off can’t be switched on from here." : {
+
+    },
+    "Choose Picture…" : {
+
+    },
+    "Choose TV" : {
+
+    },
+    "Clarity" : {
+
+    },
+    "Close" : {
+
+    },
+    "Close All Apps" : {
+
+    },
+    "Close all apps?" : {
+
+    },
+    "Close App" : {
+
+    },
+    "Color" : {
+
+    },
+    "Colour" : {
+
+    },
+    "Colour Management" : {
+
+    },
+    "Compensation" : {
+
+    },
+    "Component" : {
+
+    },
+    "Connect" : {
+
+    },
+    "Connected For" : {
+
+    },
+    "Connecting…" : {
+
+    },
+    "Control" : {
+
+    },
+    "Copy Protection" : {
+
+    },
+    "Couldn’t ask GitHub. Try again later." : {
+
+    },
+    "Couldn’t Load Privacy" : {
+
+    },
+    "Couldn’t Load Screen Savers" : {
+
+    },
+    "Couldn’t Load Settings" : {
+
+    },
+    "Couldn’t Load the History" : {
+
+    },
+    "Couldn’t Load This Page" : {
+
+    },
+    "Couldn’t Open the Dashboard" : {
+
+    },
+    "Daily Limit" : {
+
+    },
+    "Delete a Character" : {
+
+    },
+    "Demo TV" : {
+
+    },
+    "Desktop Computer" : {
+
+    },
+    "Device seen, no signal" : {
+
+    },
+    "Devices" : {
+
+    },
+    "Disc Player" : {
+
+    },
+    "Dismiss Screen Saver" : {
+
+    },
+    "Down" : {
+
+    },
+    "Download" : {
+
+    },
+    "Drag to move, tap to click" : {
+
+    },
+    "Drive" : {
+
+    },
+    "Dynamic Range" : {
+
+    },
+    "Edit %@" : {
+
+    },
+    "Edit TV" : {
+
+    },
+    "Edits this input" : {
+
+    },
+    "Energy Saving" : {
+
+    },
+    "Enter" : {
+
+    },
+    "Enter the token from its config.json." : {
+
+    },
+    "Entertainment Area" : {
+
+    },
+    "Equaliser" : {
+
+    },
+    "Everything else Glasshouse can do, from the TV’s own pages." : {
+
+    },
+    "Everything here is off" : {
+
+    },
+    "Extreme" : {
+
+    },
+    "Fast Forward" : {
+
+    },
+    "Favorite" : {
+
+    },
+    "Favorites" : {
+
+    },
+    "Film" : {
+
+    },
+    "Fine Tuning" : {
+
+    },
+    "Firmware" : {
+
+    },
+    "First select a text field on the TV." : {
+
+    },
+    "For when someone falls asleep or goes out with the TV on. It warns a minute before, and any button on the remote keeps it on. Using Serra counts too." : {
+
+    },
+    "From" : {
+
+    },
+    "Game" : {
+
+    },
+    "Game Controller" : {
+
+    },
+    "Gathering Readings" : {
+
+    },
+    "Get the New Version" : {
+
+    },
+    "Glasshouse" : {
+
+    },
+    "Glasshouse %@" : {
+
+    },
+    "Glasshouse can count how long each app and input is on screen. The record covers everyone who uses the TV, and stays on it for about a year." : {
+
+    },
+    "Glasshouse Guide" : {
+
+    },
+    "Glasshouse on GitHub" : {
+
+    },
+    "Glasshouse restarts and is away for a moment. The TV stays on." : {
+
+    },
+    "Glasshouse started at %@, so the charts begin there." : {
+
+    },
+    "Glasshouse Update" : {
+
+    },
+    "Glasshouse uses this name too. Leave it empty to go back to %@." : {
+
+    },
+    "Go to Home" : {
+
+    },
+    "Green" : {
+
+    },
+    "Guide" : {
+
+    },
+    "HDMI" : {
+
+    },
+    "HDMI %lld" : {
+
+    },
+    "HDMI %lld, through %@" : {
+
+    },
+    "HDMI 1" : {
+
+    },
+    "HDMI 2" : {
+
+    },
+    "HDMI 3" : {
+
+    },
+    "HDMI 4" : {
+
+    },
+    "HDMI Signal" : {
+
+    },
+    "Hidden" : {
+
+    },
+    "Hide" : {
+
+    },
+    "High" : {
+
+    },
+    "Home" : {
+
+    },
+    "Home Assistant" : {
+
+    },
+    "Home Screen" : {
+
+    },
+    "Hours of Use" : {
+
+    },
+    "Hue Sync is busy or not ready. Check that its bridge is on and connected." : {
+
+    },
+    "Icon" : {
+
+    },
+    "In memory" : {
+
+    },
+    "In Use" : {
+
+    },
+    "Info" : {
+
+    },
+    "Input Bar and No Signal Screen" : {
+
+    },
+    "Inputs" : {
+
+    },
+    "Install" : {
+
+    },
+    "Install the update?" : {
+
+    },
+    "Install Update…" : {
+
+    },
+    "Installed" : {
+
+    },
+    "Installed. Glasshouse is restarting." : {
+
+    },
+    "Intensity" : {
+
+    },
+    "It comes back in about a minute." : {
+
+    },
+    "It counts with Watch Time, which is off. Turn it on in Status, under Charts and History." : {
+
+    },
+    "It takes about an hour once the TV is off, and wears the panel a little. Use it only for marks that stay on screen." : {
+
+    },
+    "Its saved token or sign-in is deleted from this iPhone too. Nothing changes on the TV." : {
+
+    },
+    "Its settings go back to LG’s defaults for what is on screen." : {
+
+    },
+    "Keep Watch Time" : {
+
+    },
+    "Keeps the TV on the network with the screen dark. Uses more power than normal standby." : {
+
+    },
+    "Kept in this iPhone’s keychain, so you don’t have to enter it again." : {
+
+    },
+    "Key" : {
+
+    },
+    "Keyboard" : {
+
+    },
+    "Laptop" : {
+
+    },
+    "Last Opened First" : {
+
+    },
+    "Latest" : {
+
+    },
+    "Left" : {
+
+    },
+    "Left %lld" : {
+
+    },
+    "Lets devices on your network switch the TV on from standby. Needs Quick Boot." : {
+
+    },
+    "LG identifying what you watch, to target ads at you." : {
+
+    },
+    "LG’s ad servers can be reached" : {
+
+    },
+    "LG’s list of inputs" : {
+
+    },
+    "License" : {
+
+    },
+    "Light" : {
+
+    },
+    "Limit Screen Time" : {
+
+    },
+    "Link Errors" : {
+
+    },
+    "Linked, not on screen" : {
+
+    },
+    "Live TV" : {
+
+    },
+    "Living Room" : {
+
+    },
+    "Locked" : {
+
+    },
+    "Locked TV" : {
+
+    },
+    "Logo Dimming" : {
+
+    },
+    "Look After It" : {
+
+    },
+    "Looking for TVs…" : {
+
+    },
+    "Low %@ · High %@" : {
+
+    },
+    "Made possible by Glasshouse" : {
+
+    },
+    "Maximum" : {
+
+    },
+    "Media server" : {
+
+    },
+    "Media Stick" : {
+
+    },
+    "Medium" : {
+
+    },
+    "Memory" : {
+
+    },
+    "Metrics" : {
+
+    },
+    "Minimum" : {
+
+    },
+    "Mode" : {
+
+    },
+    "Model" : {
+
+    },
+    "Moderate" : {
+
+    },
+    "More" : {
+
+    },
+    "More Keys" : {
+
+    },
+    "Motion" : {
+
+    },
+    "Music" : {
+
+    },
+    "Mute" : {
+
+    },
+    "Name" : {
+
+    },
+    "Neither Hue Sync nor PicCap answers on the TV right now." : {
+
+    },
+    "Network" : {
+
+    },
+    "Never" : {
+
+    },
+    "Next Automatic Compensation" : {
+
+    },
+    "Next Pixel Refresher" : {
+
+    },
+    "Nightly Power-Down" : {
+
+    },
+    "No Activity Yet" : {
+
+    },
+    "No Limit" : {
+
+    },
+    "No longer available" : {
+
+    },
+    "No longer in its source" : {
+
+    },
+    "No PIN is set on Glasshouse any more. Close this and try again." : {
+
+    },
+    "No sign-in needed" : {
+
+    },
+    "No signal" : {
+
+    },
+    "No TV found. Check that it’s on, that Glasshouse is running, and that Serra may use the local network in Settings › Privacy & Security." : {
+
+    },
+    "None" : {
+
+    },
+    "Not available for what is on screen now." : {
+
+    },
+    "Not in the Demo" : {
+
+    },
+    "Not reachable" : {
+
+    },
+    "Not scheduled" : {
+
+    },
+    "Nothing connected" : {
+
+    },
+    "Nothing counted yet." : {
+
+    },
+    "Nothing to Adjust" : {
+
+    },
+    "Notifications are off for Serra, so a new version shows only here. You can allow them in Settings." : {
+
+    },
+    "Now showing %@." : {
+
+    },
+    "Off" : {
+
+    },
+    "Offline or unreachable" : {
+
+    },
+    "OK" : {
+
+    },
+    "OLED Care" : {
+
+    },
+    "OLED Light" : {
+
+    },
+    "OLED Panel" : {
+
+    },
+    "On" : {
+
+    },
+    "On For" : {
+
+    },
+    "On Glasshouse Home only" : {
+
+    },
+    "On screen" : {
+
+    },
+    "On Screen" : {
+
+    },
+    "On the Web Dashboard" : {
+
+    },
+    "On This Network" : {
+
+    },
+    "Once the TV is off, Serra may not reach it or switch it back on. You may need its own remote." : {
+
+    },
+    "Only Warn" : {
+
+    },
+    "Open" : {
+
+    },
+    "Open Settings" : {
+
+    },
+    "Opens it on the TV" : {
+
+    },
+    "Or Type Its Address" : {
+
+    },
+    "Order" : {
+
+    },
+    "Output" : {
+
+    },
+    "Passcode" : {
+
+    },
+    "Password" : {
+
+    },
+    "PC" : {
+
+    },
+    "Peak %@ down" : {
+
+    },
+    "Performance" : {
+
+    },
+    "Photos" : {
+
+    },
+    "Picture" : {
+
+    },
+    "Picture Mode" : {
+
+    },
+    "Picture Steady For" : {
+
+    },
+    "PIN" : {
+
+    },
+    "Pixel Refresher" : {
+
+    },
+    "Play or Pause" : {
+
+    },
+    "Playing" : {
+
+    },
+    "Pointer" : {
+
+    },
+    "Popcorn" : {
+
+    },
+    "Power" : {
+
+    },
+    "Power actions are turned off in Glasshouse’s settings, so the TV can’t be switched off." : {
+
+    },
+    "Press a Key" : {
+
+    },
+    "Previews and Options" : {
+
+    },
+    "Privacy" : {
+
+    },
+    "Processor" : {
+
+    },
+    "Projector" : {
+
+    },
+    "Protected, can’t be played here" : {
+
+    },
+    "Quick Boot" : {
+
+    },
+    "Radio" : {
+
+    },
+    "Reading Channels…" : {
+
+    },
+    "Receiver" : {
+
+    },
+    "Red" : {
+
+    },
+    "Refresh Rate" : {
+
+    },
+    "Reload" : {
+
+    },
+    "Remote" : {
+
+    },
+    "Remote Battery" : {
+
+    },
+    "Remote Buttons" : {
+
+    },
+    "Remote Not Used" : {
+
+    },
+    "Remove" : {
+
+    },
+    "Remove this TV?" : {
+
+    },
+    "Remove TV…" : {
+
+    },
+    "Report a Problem" : {
+
+    },
+    "Require %@" : {
+
+    },
+    "Reset" : {
+
+    },
+    "Reset this picture mode?" : {
+
+    },
+    "Reset This Picture Mode…" : {
+
+    },
+    "Resolution" : {
+
+    },
+    "Restart" : {
+
+    },
+    "Restart the TV?" : {
+
+    },
+    "Restart TV…" : {
+
+    },
+    "Rewind" : {
+
+    },
+    "Right" : {
+
+    },
+    "Right %lld" : {
+
+    },
+    "Run at Next Standby" : {
+
+    },
+    "Run Pixel Refresher…" : {
+
+    },
+    "Run the Pixel Refresher?" : {
+
+    },
+    "Runs at the next standby" : {
+
+    },
+    "Satellite" : {
+
+    },
+    "Save" : {
+
+    },
+    "Say When It Starts" : {
+
+    },
+    "Screen Capture" : {
+
+    },
+    "Screen off" : {
+
+    },
+    "Screen recognition" : {
+
+    },
+    "Screen recognition is on" : {
+
+    },
+    "Screen saver" : {
+
+    },
+    "Screen Saver" : {
+
+    },
+    "Screen saver ended" : {
+
+    },
+    "Screen saver started" : {
+
+    },
+    "Screen Share" : {
+
+    },
+    "Screen Shift" : {
+
+    },
+    "Screen Time Limits" : {
+
+    },
+    "Scroll" : {
+
+    },
+    "Search Again" : {
+
+    },
+    "Security" : {
+
+    },
+    "Sends the colors on screen to Hyperion or HyperHDR, which light the room." : {
+
+    },
+    "Series" : {
+
+    },
+    "Serra %@ is available" : {
+
+    },
+    "Serra controls a rooted LG TV that runs Glasshouse, straight over your home network. No account, no cloud." : {
+
+    },
+    "Serra is an independent app. It isn’t made by the Glasshouse project or by LG." : {
+
+    },
+    "Serra Is Locked" : {
+
+    },
+    "Serra on GitHub" : {
+
+    },
+    "Serra wouldn’t exist without Glasshouse, the open source project by Rory Gallagher and its contributors that gives you back control of your LG TV. Thank you!" : {
+
+    },
+    "Server" : {
+
+    },
+    "Server and Password" : {
+
+    },
+    "server.language" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "en"
+          }
+        }
+      }
+    },
+    "Set a passcode on this iPhone first, in Settings." : {
+
+    },
+    "Set Up" : {
+
+    },
+    "Settings" : {
+
+    },
+    "Shaded: the TV or its screen was off." : {
+
+    },
+    "Show" : {
+
+    },
+    "Show All" : {
+
+    },
+    "Show This Input" : {
+
+    },
+    "Showing" : {
+
+    },
+    "Sign in with the password set on its dashboard." : {
+
+    },
+    "Signal" : {
+
+    },
+    "Signed in" : {
+
+    },
+    "Sleep Timer" : {
+
+    },
+    "Something answered at this address, but it isn’t Glasshouse." : {
+
+    },
+    "Sound" : {
+
+    },
+    "Sources, Guide and Recordings" : {
+
+    },
+    "Speaker" : {
+
+    },
+    "Sports" : {
+
+    },
+    "Standby" : {
+
+    },
+    "Standby Light" : {
+
+    },
+    "Start Automatically" : {
+
+    },
+    "Start Screen Saver" : {
+
+    },
+    "Status" : {
+
+    },
+    "Stay Connected When Off" : {
+
+    },
+    "Stay On in Game Mode" : {
+
+    },
+    "Still on: %lld" : {
+
+    },
+    "Stop" : {
+
+    },
+    "Storage Health" : {
+
+    },
+    "Streaming" : {
+
+    },
+    "Subtitles" : {
+
+    },
+    "Subtitles and Accessibility" : {
+
+    },
+    "Subtle" : {
+
+    },
+    "Swipe left on a limit to remove it." : {
+
+    },
+    "Switch Off" : {
+
+    },
+    "Switch Off After" : {
+
+    },
+    "Switch Off by Itself" : {
+
+    },
+    "Switch On" : {
+
+    },
+    "Switch the TV Off" : {
+
+    },
+    "Switched off with the remote, the TV shows a clock or artwork instead of going dark. It uses almost as much power as when it’s on. The first time, the TV asks for OK on the remote." : {
+
+    },
+    "Sync with the Screen" : {
+
+    },
+    "System" : {
+
+    },
+    "Tap to see what’s new and download it." : {
+
+    },
+    "Tape Recorder" : {
+
+    },
+    "Temperature" : {
+
+    },
+    "Text to type on the TV" : {
+
+    },
+    "Thanks" : {
+
+    },
+    "That password isn’t right." : {
+
+    },
+    "That picture couldn’t be opened." : {
+
+    },
+    "That PIN isn’t right." : {
+
+    },
+    "That token isn’t right." : {
+
+    },
+    "The 4 digits set on Glasshouse for locked channels. Serra doesn’t keep them." : {
+
+    },
+    "The charts fill in as the TV takes a reading every few seconds." : {
+
+    },
+    "The last 24 hours, newest first. Cleared when Glasshouse restarts." : {
+
+    },
+    "The name changes only in Serra, not on the TV." : {
+
+    },
+    "The order and hidden inputs apply to Serra, Glasshouse Home and its input bar. LG’s own list of inputs doesn’t change." : {
+
+    },
+    "The password travels unencrypted over your home network, as with the web dashboard. Serra doesn’t keep it." : {
+
+    },
+    "The small light on the front while the TV is off. It does nothing on a TV without one." : {
+
+    },
+    "The TV asks GitHub for the latest version." : {
+
+    },
+    "The TV can’t be reached in these hours while it’s off." : {
+
+    },
+    "The TV couldn’t open this channel." : {
+
+    },
+    "The TV didn’t accept the command." : {
+
+    },
+    "The TV didn’t do that" : {
+
+    },
+    "The TV is going through its sources." : {
+
+    },
+    "The TV looks for new versions by itself, and Serra tells you when there’s one." : {
+
+    },
+    "The TV no longer has this channel." : {
+
+    },
+    "The TV shows it over apps, not over HDMI or live TV." : {
+
+    },
+    "The TV warns five minutes before a limit, and acts a minute after it’s reached." : {
+
+    },
+    "The TV’s clock isn’t set yet. The limits apply once it is." : {
+
+    },
+    "The TV’s clock isn’t set yet. The time since it started is added once it is." : {
+
+    },
+    "Then" : {
+
+    },
+    "These pages come from the TV itself. Add your TV to open them." : {
+
+    },
+    "This TV asks for its dashboard password." : {
+
+    },
+    "This TV asks for its token." : {
+
+    },
+    "This TV doesn’t offer these settings, or not for what is on screen." : {
+
+    },
+    "This TV Is Locked" : {
+
+    },
+    "This TV’s remote can’t be read, so Glasshouse can’t tell when it’s in use." : {
+
+    },
+    "This version of Glasshouse doesn’t keep it." : {
+
+    },
+    "This version of Glasshouse doesn’t offer this. Updating it may add it." : {
+
+    },
+    "Time" : {
+
+    },
+    "Time Range" : {
+
+    },
+    "Timers" : {
+
+    },
+    "To" : {
+
+    },
+    "Today" : {
+
+    },
+    "Today So Far" : {
+
+    },
+    "Token" : {
+
+    },
+    "Token saved" : {
+
+    },
+    "Too many tries. Wait a minute, then try again." : {
+
+    },
+    "Tools" : {
+
+    },
+    "Total" : {
+
+    },
+    "Touch and hold a chart to read any moment." : {
+
+    },
+    "Touchpad" : {
+
+    },
+    "Try Again" : {
+
+    },
+    "Try Without a TV" : {
+
+    },
+    "Turn Everything Off" : {
+
+    },
+    "Turn Off" : {
+
+    },
+    "Turn off %@?" : {
+
+    },
+    "Turn On" : {
+
+    },
+    "Turn Screen Off, Keep Sound" : {
+
+    },
+    "Turn Screen On" : {
+
+    },
+    "Turn the Screen Off" : {
+
+    },
+    "Turn the TV on to open a channel." : {
+
+    },
+    "Turning it off stops the counting. What was already recorded stays on the TV." : {
+
+    },
+    "TV" : {
+
+    },
+    "TV address" : {
+
+    },
+    "TV Guide" : {
+
+    },
+    "TV off" : {
+
+    },
+    "TV on" : {
+
+    },
+    "TVs" : {
+
+    },
+    "Type on TV" : {
+
+    },
+    "Unlock" : {
+
+    },
+    "Unlock Serra to control your TV." : {
+
+    },
+    "Unlock TV" : {
+
+    },
+    "Unmute" : {
+
+    },
+    "Up" : {
+
+    },
+    "Update Available" : {
+
+    },
+    "Upload" : {
+
+    },
+    "USB" : {
+
+    },
+    "Use the Standard Icon" : {
+
+    },
+    "Version" : {
+
+    },
+    "Video" : {
+
+    },
+    "Vol" : {
+
+    },
+    "Volume" : {
+
+    },
+    "Volume Buttons Count" : {
+
+    },
+    "Volume Down" : {
+
+    },
+    "Volume Up" : {
+
+    },
+    "Wake-on-LAN" : {
+
+    },
+    "Watch" : {
+
+    },
+    "Watch Time" : {
+
+    },
+    "Watch Time Is Off" : {
+
+    },
+    "Watched" : {
+
+    },
+    "Web" : {
+
+    },
+    "Web Dashboard" : {
+
+    },
+    "webOS" : {
+
+    },
+    "What’s New" : {
+
+    },
+    "When Nobody Uses the Remote" : {
+
+    },
+    "When off, changing the volume doesn’t keep the TV on." : {
+
+    },
+    "When the TV Is Off" : {
+
+    },
+    "When this is on, Serra asks GitHub about once a day and notifies you of a new version. Nothing about you or your TV is sent." : {
+
+    },
+    "White Balance" : {
+
+    },
+    "Whole TV" : {
+
+    },
+    "Wi-Fi" : {
+
+    },
+    "With Games" : {
+
+    },
+    "With Video" : {
+
+    },
+    "Yellow" : {
+
+    },
+    "You can also paste the dashboard’s link. If it holds a token, Serra keeps it in the keychain." : {
+
+    },
+    "You have the latest version." : {
+
+    },
+    "You have the latest version. Last checked %@." : {
+
+    },
+    "Your choice is kept on the TV, and Glasshouse Home shows it too." : {
+
+    },
+    "Your Order" : {
+
+    },
+    "Your Philips Hue lights follow the colors on screen. Starting can take a few seconds." : {
+
+    },
+    "Your TV, in your hand" : {
+
+    }
   },
-  "version": "1.0"
+  "version" : "1.0"
 }

@@ -40,7 +40,7 @@ The name is a nod to it: *serra* is Italian for "greenhouse", which is what a gl
 - **Status**: temperature, processor, memory, Wi-Fi, signal and OLED panel hours
 - **Charts and History**: the TV's performance over time, how long each app and input was watched, and its latest activity
 - **Channels**: search the channels and radio stations Glasshouse lists and open one on the TV, with its PIN if it's locked
-- **Inputs**: rename, hide and reorder them, give them a picture, and see each HDMI port's signal
+- **Inputs**: rename, hide and reorder them, give them an icon or a picture, and see each HDMI port's signal
 - **System**: what the TV does in standby, switching it off when nobody uses it, and screen time limits
 - **Ambient Light**: Hue Sync and PicCap, on a TV that has one of them
 - **Privacy**: see what is still on, turn it off, and block LG's ad and tracking servers
