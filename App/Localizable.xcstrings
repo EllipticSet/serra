@@ -290,12 +290,6 @@
     "Close" : {
 
     },
-    "Close All Apps" : {
-
-    },
-    "Close all apps?" : {
-
-    },
     "Close App" : {
 
     },
@@ -390,6 +384,9 @@
 
     },
     "Edit %@" : {
+
+    },
+    "Edit Input…" : {
 
     },
     "Edit TV" : {
@@ -717,6 +714,12 @@
 
     },
     "Motion" : {
+
+    },
+    "Move Earlier" : {
+
+    },
+    "Move Later" : {
 
     },
     "Music" : {

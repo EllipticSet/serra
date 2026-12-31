@@ -211,7 +211,7 @@ The demo TV in `App/Services/DemoTV.swift` answers the same requests as Glasshou
 
 ### Automatic builds
 
-[`.github/workflows/build-ipa.yml`](.github/workflows/build-ipa.yml) builds the app on the GitHub `xcode-27` runner (the iPhone Duo layouts use iOS 27.1 APIs, so it needs Xcode 27.1 or later) without code signing, packages `Payload/Serra.app` into `Serra.ipa` and publishes it with its SHA-256 checksum as a new release. The release notes come from the version's section in `CHANGELOG.md`. It can also be started manually from the **Actions** tab, where you can choose a self-hosted Mac instead. Only runs on `main` publish a release: on any other branch, a manual run just checks that the app builds.
+[`.github/workflows/build-ipa.yml`](.github/workflows/build-ipa.yml) builds the app without code signing on the author's own Mac, a self-hosted runner labeled `serra` that is connected only for that build (the iPhone Duo layouts use iOS 27.1 APIs, so it needs Xcode 27.1 or later), packages `Payload/Serra.app` into `Serra.ipa` and publishes it with its SHA-256 checksum as a new release. The release notes come from the version's section in `CHANGELOG.md`. The `DEFAULT_RUNNER` repository variable, set to `self-hosted`, makes that Mac the default; without it, builds use GitHub's `xcode-27` runner. The workflow can also be started manually from the **Actions** tab, where you can choose either one. Only runs on `main` publish a release: on any other branch, a manual run just checks that the app builds.
 
 ## How it was made
 

@@ -37,6 +37,10 @@ final class TVStore {
   private var updateRead: (next: Date, version: String?)?
   /// Whether the TV has named its inputs, even if they are all hidden.
   private var hasInputs = false
+  /// Whether Glasshouse keeps the inputs' names and icons, to change them.
+  private(set) var canEditInputs = false
+  /// Whether their order is the user's own, not the last opened first.
+  private(set) var canMoveInputs = false
   private let defaults = UserDefaults.standard
 
   init() {
@@ -148,6 +152,8 @@ final class TVStore {
     updateRead = nil
     apps = []
     inputs = []
+    canEditInputs = false
+    canMoveInputs = false
     hasInputs = false
     held = [:]
     phase = .connecting
@@ -216,8 +222,12 @@ final class TVStore {
         .sorted { (places[.string($0.element.id)] ?? order.count, $0.offset) < (places[.string($1.element.id)] ?? order.count, $1.offset) }
         .map(\.element)
       hasInputs = !all.isEmpty
+      canEditInputs = hasInputs
+      canMoveInputs = hasInputs && answer["layout"]["sort"]["dev"] != "recent"
       apps = items(answer["apps"].array, "title")
     } else {
+      canEditInputs = false
+      canMoveInputs = false
       // A TV without Glasshouse Home still names its inputs and apps here.
       if case .object(let names) = stats["inputs"] {
         inputs = names.sorted { $0.key < $1.key }.map { AppItem(id: $0.key, title: $0.value.string ?? $0.key, input: $0.key) }

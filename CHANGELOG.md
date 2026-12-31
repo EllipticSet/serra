@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.1
+
+### Added
+- **Apps**: touch and hold an input to change its icon or name, hide it, or move it earlier or later in the list.
+
+### Changed
+- **Remote**: the touchpad now fills the screen down to the tabs, with Back, Home, Settings and Keyboard above it. The other keys are under Buttons.
+
+### Removed
+- **Apps**: the button that closed all apps. To close one, touch and hold it.
+
 ## 1.1
 
 ### Added

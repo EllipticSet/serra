@@ -56,26 +56,34 @@ struct RemoteView: View {
 
   private func layout(_ size: RemoteSize, isWide: Bool, withContext: Bool) -> some View {
     VStack(spacing: size.spacing) {
-      if withContext {
-        UpdateNotice()
-        nowShowing()
-        if store.isAwake { inputs }
-      }
-      if isWide {
+      if showsTouchpad {
+        touchpad(size, isWide: isWide, withContext: withContext)
+      } else if isWide {
+        if withContext { summary }
         HStack(spacing: 32) {
-          surface(size).frame(maxWidth: 260)
+          VStack(spacing: size.spacing) { directions(size) }.frame(maxWidth: 260)
           keys(size)
         }
       } else {
-        surface(size)
+        if withContext { summary }
+        directions(size)
         keys(size)
       }
     }
-    .frame(maxWidth: isWide ? 860 : 460)
+    .frame(maxWidth: isWide || showsTouchpad ? 860 : 460)
     .frame(maxWidth: .infinity)
     .padding(.horizontal, 20)
+    // The touchpad would otherwise touch what is above it on iPhone Duo.
+    .padding(.top, showsTouchpad && !withContext ? 16 : 0)
     .padding(.bottom, 8)
     .environment(\.remoteSize, size)
+  }
+
+  /// What the TV shows and its inputs, on the remote itself.
+  @ViewBuilder private var summary: some View {
+    UpdateNotice()
+    nowShowing()
+    if store.isAwake { inputs }
   }
 
   /// What the TV shows and what else it could, beside the remote.
@@ -167,24 +175,37 @@ struct RemoteView: View {
     .clipShape(.rect(cornerRadius: Metrics.corner))
   }
 
-  @ViewBuilder private func surface(_ size: RemoteSize) -> some View {
-    let hasPointer = store.caps["pointer"].isTrue
-    VStack(spacing: size.spacing) {
-      if hasPointer {
-        Picker("Control", selection: $usesTouchpad) {
-          Text("Buttons").tag(false)
-          Text("Touchpad").tag(true)
-        }
-        .pickerStyle(.segmented)
-        .frame(maxWidth: 260)
+  private var hasPointer: Bool { store.caps["pointer"].isTrue }
+  private var showsTouchpad: Bool { hasPointer && usesTouchpad }
+
+  private var controlPicker: some View {
+    Picker("Control", selection: $usesTouchpad) {
+      Text("Buttons").tag(false)
+      Text("Touchpad").tag(true)
+    }
+    .pickerStyle(.segmented)
+    .frame(maxWidth: 260)
+  }
+
+  @ViewBuilder private func directions(_ size: RemoteSize) -> some View {
+    if hasPointer { controlPicker }
+    DirectionPad(press: press)
+      .frame(width: size.pad, height: size.pad)
+  }
+
+  /// The touchpad in all the room that is left, with only the keys that go
+  /// with a pointer. They go beside it where the screen is wider than tall.
+  private func touchpad(_ size: RemoteSize, isWide: Bool, withContext: Bool) -> some View {
+    let arrangement = isWide ? AnyLayout(HStackLayout(spacing: 24)) : AnyLayout(VStackLayout(spacing: size.spacing))
+    return arrangement {
+      VStack(spacing: size.spacing) {
+        if withContext { summary }
+        controlPicker
+        navigation
       }
-      if hasPointer, usesTouchpad {
-        Touchpad(link: store.pointer) { presses += 1 }
-          .frame(height: size.pad)
-      } else {
-        DirectionPad(press: press)
-          .frame(width: size.pad, height: size.pad)
-      }
+      .frame(maxWidth: isWide ? 320 : .infinity)
+      Touchpad(link: store.pointer) { presses += 1 }
+        .frame(minHeight: size.pad, idealHeight: size.pad, maxHeight: .infinity)
     }
   }
 
