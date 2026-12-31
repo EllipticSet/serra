@@ -93,7 +93,9 @@ jobs:
           shasum -a 256 "$IPA_NAME" > "$IPA_NAME.sha256"
           ls -lh "$IPA_NAME"
 
+      # A manual run can start from any branch: outside main it only checks the build.
       - name: Publish release
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.version.outputs.tag }}

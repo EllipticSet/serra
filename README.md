@@ -155,7 +155,7 @@ The demo TV in `App/Services/DemoTV.swift` answers the same requests as Glasshou
 
 ### Automatic builds
 
-[`.github/workflows/build-ipa.yml`](.github/workflows/build-ipa.yml) builds the app on the GitHub `xcode-27` runner (the JSON project format needs Xcode 27) without code signing, packages `Payload/Serra.app` into `Serra.ipa` and publishes it with its SHA-256 checksum as a new release. The release notes come from the version's section in `CHANGELOG.md`. It can also be started manually from the **Actions** tab, where you can choose a self-hosted Mac instead.
+[`.github/workflows/build-ipa.yml`](.github/workflows/build-ipa.yml) builds the app on the GitHub `xcode-27` runner (the JSON project format needs Xcode 27) without code signing, packages `Payload/Serra.app` into `Serra.ipa` and publishes it with its SHA-256 checksum as a new release. The release notes come from the version's section in `CHANGELOG.md`. It can also be started manually from the **Actions** tab, where you can choose a self-hosted Mac instead. Only runs on `main` publish a release: on any other branch, a manual run just checks that the app builds.
 
 ## Privacy
 

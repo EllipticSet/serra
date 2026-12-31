@@ -144,10 +144,14 @@ private struct EditTVView: View {
   var body: some View {
     NavigationStack {
       Form {
-        Section("Name") {
+        Section {
           TextField("Name", text: $name)
             .submitLabel(.done)
             .onSubmit(save)
+        } header: {
+          Text("Name")
+        } footer: {
+          Text("The name changes only in Serra, not on the TV.")
         }
         if !tv.isDemo {
           Section {
