@@ -117,6 +117,8 @@ actor DemoTV {
   ]
 
   private var inputOrder: JSON = ["tv", "hdmi1", "hdmi2", "hdmi3", "hdmi4"]
+  private var appOrder: JSON = ["netflix", "youtube.leanback.v4", "com.plexapp.android", "amazon", "spotify-beehive", "com.webos.app.browser"]
+  private var appSort: JSON = "custom"
   private var hiddenInputs: JSON = []
   private var inputSort: JSON = "custom"
   private var inputNames: [String: JSON] = [:]
@@ -172,8 +174,9 @@ actor DemoTV {
       return [
         "ok": true,
         "apps": .array(apps.map { ["id": .string($0.0), "title": .string($0.1)] }),
-        "devices": .array(inputs.map(device)), "enabled": true, "order": ["dev": inputOrder],
-        "layout": ["hidden": ["dev": hiddenInputs], "sort": ["dev": inputSort]],
+        "devices": .array(inputs.map(device)), "enabled": true, "order": ["dev": inputOrder, "app": appOrder],
+        "bar": ["hdmi2", "hdmi1", "youtube.leanback.v4", "spotify-beehive", "netflix"],
+        "layout": ["hidden": ["dev": hiddenInputs], "sort": ["dev": inputSort, "app": appSort]],
       ]
     case "/api/hdmi":
       return ["ok": true, "earcPort": 2, "inputs": .array((1...4).map(port))]
@@ -237,6 +240,8 @@ actor DemoTV {
     }
     if path == "/api/home/layout" {
       if !body["order"]["dev"].isNull { inputOrder = body["order"]["dev"] }
+      if !body["order"]["app"].isNull { appOrder = body["order"]["app"] }
+      if !body["sort"]["app"].isNull { appSort = body["sort"]["app"] }
       if !body["hidden"]["dev"].isNull { hiddenInputs = body["hidden"]["dev"] }
       if !body["sort"]["dev"].isNull { inputSort = body["sort"]["dev"] }
       for (id, name) in body["deviceNames"].fields { inputNames[id] = name.string == nil ? nil : name }

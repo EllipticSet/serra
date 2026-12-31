@@ -368,6 +368,9 @@
     "Dismiss Screen Saver" : {
 
     },
+    "Done" : {
+
+    },
     "Down" : {
 
     },
@@ -381,6 +384,9 @@
 
     },
     "Dynamic Range" : {
+
+    },
+    "Edit" : {
 
     },
     "Edit %@" : {
@@ -446,6 +452,12 @@
     "From" : {
 
     },
+    "From Glasshouse Bar" : {
+
+    },
+    "From Glasshouse Home" : {
+
+    },
     "Game" : {
 
     },
@@ -453,6 +465,9 @@
 
     },
     "Gathering Readings" : {
+
+    },
+    "Get Layout" : {
 
     },
     "Get the New Version" : {
@@ -1382,6 +1397,9 @@
 
     },
     "Touch and hold a chart to read any moment." : {
+
+    },
+    "Touch and hold a tile, then drag it. The order is kept on the TV. Glasshouse Home uses it too, but other launchers may keep their own." : {
 
     },
     "Touchpad" : {

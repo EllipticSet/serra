@@ -3,9 +3,11 @@
 ## 1.1.1
 
 ### Added
+- **Apps**: an Edit button to drag inputs and apps into any order. It is saved on the TV and shared with Glasshouse Home. You can also start from the order of Glasshouse Home or Glasshouse Bar.
 - **Apps**: touch and hold an input to change its icon or name, hide it, or move it earlier or later in the list.
 
 ### Changed
+- **Apps**: apps follow the order they have on Glasshouse Home, here and in Remote.
 - **Remote**: the touchpad now fills the screen down to the tabs, with Back, Home, Settings and Keyboard above it. The other keys are under Buttons.
 
 ### Removed

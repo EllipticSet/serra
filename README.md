@@ -35,7 +35,7 @@ The name is a nod to it: *serra* is Italian for "greenhouse", which is what a gl
 ## Features
 
 - **Remote**: arrows or a touchpad, volume, channels, playback, numbers and color keys, inputs, power, and a keyboard to type on the TV
-- **Apps**: open apps and inputs, search them, and close the apps kept in memory
+- **Apps**: open apps and inputs, search them, arrange them as on Glasshouse Home, and close the apps kept in memory
 - **Adjust**: OLED light, picture mode, energy saving, volume, sound output, sleep timer and LG's detailed settings
 - **Status**: temperature, processor, memory, Wi-Fi, signal and OLED panel hours
 - **Charts and History**: the TV's performance over time, how long each app and input was watched, and its latest activity
@@ -182,7 +182,7 @@ To look around first, choose **Try Without a TV**.
 - The widget controls the TV you last used in Serra. If the TV asks for a password, its keys open the app instead. App lock protects only the app: the widget works without unlocking it.
 - Some sideloading tools ask whether to keep app extensions: keep them, or the widget won’t be there.
 - With an older version of Glasshouse that doesn't offer one of these pages, its web dashboard's page opens instead.
-- The order of the inputs and the hidden ones are Glasshouse's own, so they change on Glasshouse Home too.
+- The order of the inputs and apps, and the hidden inputs, are Glasshouse's own, so they change on Glasshouse Home too.
 - The touchpad appears only when the pointer is available in Glasshouse.
 - The automatic search looks for Glasshouse on port 8080, among the 254 addresses closest to your iPhone's. For any other setup, type the address.
 
