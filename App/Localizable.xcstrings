@@ -290,12 +290,6 @@
     "Close" : {
 
     },
-    "Close All Apps" : {
-
-    },
-    "Close all apps?" : {
-
-    },
     "Close App" : {
 
     },
@@ -374,6 +368,9 @@
     "Dismiss Screen Saver" : {
 
     },
+    "Done" : {
+
+    },
     "Down" : {
 
     },
@@ -389,7 +386,13 @@
     "Dynamic Range" : {
 
     },
+    "Edit" : {
+
+    },
     "Edit %@" : {
+
+    },
+    "Edit Input…" : {
 
     },
     "Edit TV" : {
@@ -449,6 +452,12 @@
     "From" : {
 
     },
+    "From Glasshouse Bar" : {
+
+    },
+    "From Glasshouse Home" : {
+
+    },
     "Game" : {
 
     },
@@ -456,6 +465,9 @@
 
     },
     "Gathering Readings" : {
+
+    },
+    "Get Layout" : {
 
     },
     "Get the New Version" : {
@@ -717,6 +729,12 @@
 
     },
     "Motion" : {
+
+    },
+    "Move Earlier" : {
+
+    },
+    "Move Later" : {
 
     },
     "Music" : {
@@ -1379,6 +1397,9 @@
 
     },
     "Touch and hold a chart to read any moment." : {
+
+    },
+    "Touch and hold a tile, then drag it. The order is kept on the TV. Glasshouse Home uses it too, but other launchers may keep their own." : {
 
     },
     "Touchpad" : {

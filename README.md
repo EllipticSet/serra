@@ -35,7 +35,7 @@ The name is a nod to it: *serra* is Italian for "greenhouse", which is what a gl
 ## Features
 
 - **Remote**: arrows or a touchpad, volume, channels, playback, numbers and color keys, inputs, power, and a keyboard to type on the TV
-- **Apps**: open apps and inputs, search them, and close the apps kept in memory
+- **Apps**: open apps and inputs, search them, arrange them as on Glasshouse Home, and close the apps kept in memory
 - **Adjust**: OLED light, picture mode, energy saving, volume, sound output, sleep timer and LG's detailed settings
 - **Status**: temperature, processor, memory, Wi-Fi, signal and OLED panel hours
 - **Charts and History**: the TV's performance over time, how long each app and input was watched, and its latest activity
@@ -182,7 +182,7 @@ To look around first, choose **Try Without a TV**.
 - The widget controls the TV you last used in Serra. If the TV asks for a password, its keys open the app instead. App lock protects only the app: the widget works without unlocking it.
 - Some sideloading tools ask whether to keep app extensions: keep them, or the widget won’t be there.
 - With an older version of Glasshouse that doesn't offer one of these pages, its web dashboard's page opens instead.
-- The order of the inputs and the hidden ones are Glasshouse's own, so they change on Glasshouse Home too.
+- The order of the inputs and apps, and the hidden inputs, are Glasshouse's own, so they change on Glasshouse Home too.
 - The touchpad appears only when the pointer is available in Glasshouse.
 - The automatic search looks for Glasshouse on port 8080, among the 254 addresses closest to your iPhone's. For any other setup, type the address.
 
@@ -211,7 +211,7 @@ The demo TV in `App/Services/DemoTV.swift` answers the same requests as Glasshou
 
 ### Automatic builds
 
-[`.github/workflows/build-ipa.yml`](.github/workflows/build-ipa.yml) builds the app on the GitHub `xcode-27` runner (the iPhone Duo layouts use iOS 27.1 APIs, so it needs Xcode 27.1 or later) without code signing, packages `Payload/Serra.app` into `Serra.ipa` and publishes it with its SHA-256 checksum as a new release. The release notes come from the version's section in `CHANGELOG.md`. It can also be started manually from the **Actions** tab, where you can choose a self-hosted Mac instead. Only runs on `main` publish a release: on any other branch, a manual run just checks that the app builds.
+[`.github/workflows/build-ipa.yml`](.github/workflows/build-ipa.yml) builds the app without code signing on the author's own Mac, a self-hosted runner labeled `serra` that is connected only for that build (the iPhone Duo layouts use iOS 27.1 APIs, so it needs Xcode 27.1 or later), packages `Payload/Serra.app` into `Serra.ipa` and publishes it with its SHA-256 checksum as a new release. The release notes come from the version's section in `CHANGELOG.md`. The `DEFAULT_RUNNER` repository variable, set to `self-hosted`, makes that Mac the default; without it, builds use GitHub's `xcode-27` runner. The workflow can also be started manually from the **Actions** tab, where you can choose either one. Only runs on `main` publish a release: on any other branch, a manual run just checks that the app builds.
 
 ## How it was made
 

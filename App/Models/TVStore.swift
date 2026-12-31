@@ -37,6 +37,14 @@ final class TVStore {
   private var updateRead: (next: Date, version: String?)?
   /// Whether the TV has named its inputs, even if they are all hidden.
   private var hasInputs = false
+  /// Whether Glasshouse keeps the order of the inputs and apps.
+  private(set) var canArrange = false
+  /// The inputs and apps on Glasshouse Bar, which can have an order of its own.
+  private(set) var barOrder: [String] = []
+  /// Whether Glasshouse keeps the inputs' names and icons, to change them.
+  private(set) var canEditInputs = false
+  /// Whether their order is the user's own, not the last opened first.
+  private(set) var canMoveInputs = false
   private let defaults = UserDefaults.standard
 
   init() {
@@ -148,6 +156,10 @@ final class TVStore {
     updateRead = nil
     apps = []
     inputs = []
+    canArrange = false
+    barOrder = []
+    canEditInputs = false
+    canMoveInputs = false
     hasInputs = false
     held = [:]
     phase = .connecting
@@ -200,31 +212,78 @@ final class TVStore {
 
   func loadCatalogue() async {
     guard let client, let id = selectedID else { return }
-    let answer = try? await client.get("/api/home/catalogue", timeout: 12)
+    let answer = try? await client.get(InputTile.path, timeout: 12)
     guard isCurrent(client, id) else { return }
-    func items(_ list: [JSON], _ name: String) -> [AppItem] {
-      list.compactMap { item in
-        item["id"].string.map { AppItem(id: $0, title: item[name].string ?? $0, input: item["input"].string, picture: item["picture"].string) }
-      }
-    }
     if let answer, !answer["devices"].array.isEmpty || !answer["apps"].array.isEmpty {
-      let all = items(answer["devices"].array.filter { $0["input"].string != nil }, "name")
-      let order = answer["order"]["dev"].array, hidden = Set(answer["layout"]["hidden"]["dev"].array)
-      let places = Dictionary(order.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
-      // Arranged as on the TV. One the order lacks goes last, in the TV's own.
-      inputs = all.enumerated().filter { !hidden.contains(.string($1.id)) }
-        .sorted { (places[.string($0.element.id)] ?? order.count, $0.offset) < (places[.string($1.element.id)] ?? order.count, $1.offset) }
-        .map(\.element)
-      hasInputs = !all.isEmpty
-      apps = items(answer["apps"].array, "title")
-    } else {
+      show(answer)
+    } else if answer != nil || !canArrange {
       // A TV without Glasshouse Home still names its inputs and apps here.
+      canArrange = false
+      canEditInputs = false
+      canMoveInputs = false
+      barOrder = []
       if case .object(let names) = stats["inputs"] {
         inputs = names.sorted { $0.key < $1.key }.map { AppItem(id: $0.key, title: $0.value.string ?? $0.key, input: $0.key) }
         hasInputs = !inputs.isEmpty
       }
-      apps = items(stats["apps"].array, "title").filter { app in !app.id.hasPrefix("com.webos.app.hdmi") }
+      apps = Self.items(stats["apps"], "title").filter { app in !app.id.hasPrefix("com.webos.app.hdmi") }
     }
+  }
+
+  private static func items(_ list: JSON, _ name: String) -> [AppItem] {
+    list.array.compactMap { item in
+      item["id"].string.map { AppItem(id: $0, title: item[name].string ?? $0, input: item["input"].string, picture: item["picture"].string) }
+    }
+  }
+
+  /// Shows the inputs and apps arranged as on the TV. One its order lacks goes
+  /// last, in the TV's own.
+  private func show(_ catalogue: JSON) {
+    func arranged(_ items: [AppItem], _ row: String) -> [AppItem] {
+      let order = catalogue["order"][row].array
+      let places = Dictionary(order.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
+      return items.enumerated()
+        .sorted { (places[.string($0.element.id)] ?? order.count, $0.offset) < (places[.string($1.element.id)] ?? order.count, $1.offset) }
+        .map(\.element)
+    }
+    let all = Self.items(catalogue["devices"], "name").filter { $0.input != nil }
+    let hidden = Set(catalogue["layout"]["hidden"]["dev"].array)
+    inputs = arranged(all.filter { !hidden.contains(.string($0.id)) }, "dev")
+    apps = arranged(Self.items(catalogue["apps"], "title"), "app")
+    barOrder = catalogue["bar"].array.compactMap(\.string)
+    hasInputs = !all.isEmpty
+    canArrange = true
+    canEditInputs = hasInputs
+    canMoveInputs = hasInputs && catalogue["layout"]["sort"]["dev"] != "recent"
+  }
+
+  /// The inputs and apps as Glasshouse keeps them, or why they can't be read.
+  func catalogue() async throws -> JSON {
+    guard let client else { return .null }
+    let answer = try await client.get(InputTile.path, timeout: 20)
+    if answer["ok"].bool == false { throw TVError.refused(answer["error"].string) }
+    return answer
+  }
+
+  /// Changes the order of the inputs and apps shown, starting from the one the
+  /// TV has now. Glasshouse Home, and what follows its layout, share it.
+  func arrange(_ change: (_ inputs: inout [String], _ apps: inout [String]) -> Void) async throws {
+    guard let client, let id = selectedID else { return }
+    let answer = try await catalogue()
+    guard isCurrent(client, id) else { return }
+    show(answer)
+    var newInputs = inputs.map(\.id), newApps = apps.map(\.id)
+    change(&newInputs, &newApps)
+    var order: [String: JSON] = [:], sort: [String: JSON] = [:]
+    for (row, shown, wanted) in [("dev", inputs, newInputs), ("app", apps, newApps)] where shown.map(\.id) != wanted {
+      let known = answer["order"][row].array.compactMap(\.string)
+      let full = known + shown.map(\.id).filter { !known.contains($0) }
+      order[row] = .array(full.rearranged(as: wanted).map(JSON.string))
+      sort[row] = "custom"
+    }
+    guard !order.isEmpty else { return }
+    try await client.post("/api/home/layout", ["order": .object(order), "sort": .object(sort)])
+    await loadCatalogue()
   }
 
   /// The version waiting to be installed.
@@ -355,5 +414,15 @@ final class TVStore {
   func isShowing(_ item: AppItem) -> Bool {
     guard isAwake else { return false }
     return (item.input ?? item.id) == currentID || item.id == stats["app_id"].string
+  }
+}
+
+extension [String] {
+  /// With the wanted ones in their new order, in the places they had among
+  /// them. The others, such as hidden inputs, stay where they are.
+  func rearranged(as wanted: [String]) -> [String] {
+    var next = wanted.filter(contains).makeIterator()
+    let moving = Set(wanted)
+    return map { moving.contains($0) ? next.next() ?? $0 : $0 }
   }
 }

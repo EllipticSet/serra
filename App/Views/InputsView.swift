@@ -7,11 +7,9 @@ struct InputsView: View {
   @State private var answer: JSON?
   @State private var editing: InputTile?
 
-  private static let path = "/api/home/catalogue"
-
   var body: some View {
-    TVPage(title: "Inputs", tab: "inputs", path: Self.path, isEmpty: { Self.tiles($0).isEmpty }, answer: $answer) { catalogue in
-      let tiles = Self.tiles(catalogue)
+    TVPage(title: "Inputs", tab: "inputs", path: InputTile.path, isEmpty: { InputTile.all(in: $0).isEmpty }, answer: $answer) { catalogue in
+      let tiles = InputTile.all(in: catalogue)
       let isRecent = catalogue["layout"]["sort"]["dev"] == "recent"
       List {
         Section {
@@ -64,19 +62,6 @@ struct InputsView: View {
     }
   }
 
-  /// The inputs in the order Glasshouse keeps, hidden ones too.
-  private static func tiles(_ catalogue: JSON) -> [InputTile] {
-    let hidden = Set(catalogue["layout"]["hidden"]["dev"].array)
-    var all = catalogue["devices"].array
-    // On Glasshouse Home only, among its inputs.
-    if catalogue["enabled"].isTrue, !catalogue["guideTile"].isNull { all.append(catalogue["guideTile"]) }
-    let found = all.compactMap { device in
-      device["id"].string.map { InputTile(id: $0, device: device, isHidden: hidden.contains(.string($0))) }
-    }
-    let order = catalogue["order"]["dev"].array.compactMap(\.string)
-    return order.compactMap { id in found.first { $0.id == id } } + found.filter { !order.contains($0.id) }
-  }
-
   private func setHidden(_ tile: InputTile, _ isHidden: Bool, in catalogue: JSON) {
     let list = JSON.array(tile.hiding(isHidden, in: catalogue["layout"]["hidden"]["dev"].array))
     answer?["layout"]["hidden"]["dev"] = list
@@ -91,7 +76,7 @@ struct InputsView: View {
   }
 
   private func reload() async {
-    if let new = try? await store.client?.get(Self.path, timeout: 20), new["ok"].bool != false { answer = new }
+    if let new = try? await store.client?.get(InputTile.path, timeout: 20), new["ok"].bool != false { answer = new }
     await store.loadCatalogue()
   }
 }
@@ -100,6 +85,22 @@ struct InputTile: Identifiable, Hashable {
   let id: String
   let device: JSON
   var isHidden: Bool
+
+  /// Where Glasshouse keeps them.
+  static let path = "/api/home/catalogue"
+
+  /// The inputs in the order Glasshouse keeps, hidden ones too.
+  static func all(in catalogue: JSON) -> [InputTile] {
+    let hidden = Set(catalogue["layout"]["hidden"]["dev"].array)
+    var all = catalogue["devices"].array
+    // On Glasshouse Home only, among its inputs.
+    if catalogue["enabled"].isTrue, !catalogue["guideTile"].isNull { all.append(catalogue["guideTile"]) }
+    let found = all.compactMap { device in
+      device["id"].string.map { InputTile(id: $0, device: device, isHidden: hidden.contains(.string($0))) }
+    }
+    let order = catalogue["order"]["dev"].array.compactMap(\.string)
+    return order.compactMap { id in found.first { $0.id == id } } + found.filter { !order.contains($0.id) }
+  }
 
   var isTuner: Bool { device["tuner"].isTrue }
   var isGuide: Bool { device["kind"] == "guide" }
@@ -236,7 +237,7 @@ private struct IconGallery: View {
 }
 
 /// One input's name and picture, and whether it is offered.
-private struct InputEditor: View {
+struct InputEditor: View {
   @Environment(TVStore.self) private var store
   @Environment(\.dismiss) private var dismiss
   let tile: InputTile
