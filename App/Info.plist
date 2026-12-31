@@ -37,6 +37,8 @@
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Serra finds and controls the TV running Glasshouse on your home network.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Serra saves an image to your photos when you choose to keep one from the TV’s web dashboard.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>
@@ -126,6 +128,8 @@
 			</dict>
 		</dict>
 	</dict>
+	<key>NSCameraUsageDescription</key>
+	<string>Serra uses the camera when you take a photo to upload to your TV from its web dashboard.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Serra uses Face ID to keep others from controlling your TV with this iPhone.</string>
 </dict>

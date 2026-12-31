@@ -17,7 +17,7 @@ struct WhenConnected<Content: View>: View {
       ContentUnavailableView {
         Label("Can’t Reach the TV", systemImage: "wifi.exclamationmark")
       } description: {
-        Text("Check that it’s on and that your iPhone is on the same network. A TV that is fully off can’t be switched on from here.")
+        Text("Check that it’s on, that your iPhone is on the same network, and that Serra may use the local network in Settings › Privacy & Security. A TV that is fully off can’t be switched on from here.")
       } actions: {
         Button("Try Again") { Task { await store.refresh() } }
           .buttonStyle(.glassProminent)

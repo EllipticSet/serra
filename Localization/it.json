@@ -1,7 +1,9 @@
 {
   "InfoPlist": {
+    "NSCameraUsageDescription": "Serra usa la fotocamera quando scatti una foto da caricare sulla TV dalla sua dashboard web.",
     "NSFaceIDUsageDescription": "Serra usa Face ID per impedire ad altri di controllare la TV con questo iPhone.",
-    "NSLocalNetworkUsageDescription": "Serra trova e controlla la TV con Glasshouse sulla tua rete di casa."
+    "NSLocalNetworkUsageDescription": "Serra trova e controlla la TV con Glasshouse sulla tua rete di casa.",
+    "NSPhotoLibraryAddUsageDescription": "Serra salva un’immagine nelle tue foto quando scegli di conservarne una dalla dashboard web della TV."
   },
   "Localizable": {
     "A pretend TV to try the app": "Una TV finta per provare l’app",
@@ -48,7 +50,7 @@
     "Channels and IPTV": "Canali e IPTV",
     "Charts and History": "Grafici e cronologia",
     "Check for Updates": "Cerca aggiornamenti",
-    "Check that it’s on and that your iPhone is on the same network. A TV that is fully off can’t be switched on from here.": "Controlla che sia accesa e che iPhone sia sulla stessa rete. Una TV completamente spenta non si può accendere da qui.",
+    "Check that it’s on, that your iPhone is on the same network, and that Serra may use the local network in Settings › Privacy & Security. A TV that is fully off can’t be switched on from here.": "Controlla che sia accesa, che l’iPhone sia sulla stessa rete e che Serra possa usare la rete locale in Impostazioni › Privacy e sicurezza. Una TV completamente spenta non si può accendere da qui.",
     "Choose TV": "Scegli TV",
     "Clarity": "Nitidezza",
     "Close": "Chiudi",

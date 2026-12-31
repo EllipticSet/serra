@@ -72,11 +72,41 @@ enum TVDiscovery {
     }
   }
 
+  /// Has iOS ask to use the local network, where it hasn't yet. There is no API
+  /// for it, but connecting a UDP socket to a neighbour's address is enough, and
+  /// sends nothing (Apple's TN3179). The simulator never asks.
+  static func askForAccess() {
+    for own in localAddresses() {
+      for flip: UInt8 in [1, 2] {
+        var peer = sockaddr_in()
+        peer.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+        peer.sin_family = sa_family_t(AF_INET)
+        peer.sin_port = UInt16(9).bigEndian
+        guard inet_pton(AF_INET, "\(own.prefix).\(own.host ^ flip)", &peer.sin_addr) == 1 else { continue }
+        let link = socket(AF_INET, SOCK_DGRAM, 0)
+        guard link >= 0 else { return }
+        defer { close(link) }
+        withUnsafePointer(to: peer) { pointer in
+          pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+            _ = connect(link, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
+          }
+        }
+      }
+    }
+  }
+
   private static func localPrefixes() -> [String] {
+    var prefixes: [String] = []
+    for address in localAddresses() where !prefixes.contains(address.prefix) { prefixes.append(address.prefix) }
+    return prefixes
+  }
+
+  /// The phone's own IPv4 addresses, split before the last number.
+  private static func localAddresses() -> [(prefix: String, host: UInt8)] {
     var list: UnsafeMutablePointer<ifaddrs>?
     guard getifaddrs(&list) == 0 else { return [] }
     defer { freeifaddrs(list) }
-    var prefixes: [String] = []
+    var addresses: [(prefix: String, host: UInt8)] = []
     var cursor = list
     while let item = cursor?.pointee {
       cursor = item.ifa_next
@@ -85,10 +115,9 @@ enum TVDiscovery {
       var text = [CChar](repeating: 0, count: Int(NI_MAXHOST))
       guard getnameinfo(address, socklen_t(address.pointee.sa_len), &text, socklen_t(text.count), nil, 0, NI_NUMERICHOST) == 0 else { continue }
       let parts = String(cString: text).split(separator: ".")
-      guard parts.count == 4, parts[0] != "169" else { continue }
-      let prefix = parts.prefix(3).joined(separator: ".")
-      if !prefixes.contains(prefix) { prefixes.append(prefix) }
+      guard parts.count == 4, parts[0] != "169", let host = UInt8(parts[3]) else { continue }
+      addresses.append((parts.prefix(3).joined(separator: "."), host))
     }
-    return prefixes
+    return addresses
   }
 }
