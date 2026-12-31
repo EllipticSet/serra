@@ -14,6 +14,7 @@ struct LockView: View {
         .buttonStyle(.borderedProminent)
         .controlSize(.large)
     }
+    .clearOfFold()
     .task(id: scenePhase) {
       if scenePhase == .active { await lock.unlockOnArrival() }
     }

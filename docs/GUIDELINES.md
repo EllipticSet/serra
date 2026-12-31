@@ -12,7 +12,8 @@ Serra is developed with AI, through Bitrig, under the instructions and supervisi
 
 - Use Apple's own solutions: Swift, SwiftUI and system controls, with no third-party dependencies.
 - Keep the interface essential and the wording simple.
-- Talk only to the TV, on the local network: no account, no cloud, no data collection.
+- Talk only to the TV, on the local network: no account, no cloud, no data collection. The one exception is asking GitHub for Serra’s latest release, only if the user turns it on or asks for it.
+- On iPhone Duo, follow Apple’s [guidelines](https://developer.apple.com/design/human-interface-guidelines/designing-for-iphone-duo): the same controls in every pose, system bars where the system puts them, and nothing to tap in the fold. The one exception is the author’s choice: fully open and wider than tall, the tabs are in a column on the left.
 - Keep tokens and sign-in keys in the keychain. Never save the dashboard's password or the PIN of locked channels.
 - Ask before doing something that is hard to undo, in a centered alert with a **Cancel** button.
 - Avoid accidental removals: a TV is removed from its own page, not with a swipe.

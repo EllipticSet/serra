@@ -13,7 +13,7 @@ struct WhenConnected<Content: View>: View {
     case .online:
       content
     case .connecting:
-      ProgressView("Connecting…").frame(maxWidth: .infinity, maxHeight: .infinity)
+      ProgressView("Connecting…").clearOfFold()
     case .unreachable:
       ContentUnavailableView {
         Label("Can’t Reach the TV", systemImage: "wifi.exclamationmark")
@@ -24,6 +24,7 @@ struct WhenConnected<Content: View>: View {
           .buttonStyle(.borderedProminent)
         if network.isDenied { OpenSettingsButton() }
       }
+      .clearOfFold()
     case .passwordNeeded, .tokenNeeded:
       ContentUnavailableView {
         Label("This TV Is Locked", systemImage: "lock.fill")
@@ -33,6 +34,7 @@ struct WhenConnected<Content: View>: View {
         Button("Unlock") { isSigningIn = true }
           .buttonStyle(.borderedProminent)
       }
+      .clearOfFold()
       .sheet(isPresented: $isSigningIn) { UnlockView(asksForToken: store.phase == .tokenNeeded) }
     }
   }

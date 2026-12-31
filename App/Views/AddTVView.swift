@@ -6,38 +6,52 @@ struct WelcomeView: View {
   @ScaledMetric(relativeTo: .largeTitle) private var symbolSize = 64
 
   var body: some View {
-    ScrollView {
-      VStack(spacing: 20) {
-        Image(systemName: "av.remote.fill")
-          .font(.system(size: symbolSize))
-          .foregroundStyle(.tint)
-          .padding(.top, 80)
-          .accessibilityHidden(true)
-        Text("Your TV, in your hand")
-          .font(.largeTitle.bold())
-        Text("Serra controls a rooted LG TV that runs Glasshouse, straight over your home network. No account, no cloud.")
-          .foregroundStyle(.secondary)
+    Halves {
+      buttons.frame(maxHeight: .infinity)
+    } context: {
+      ViewThatFits(in: .vertical) {
+        introduction
+        ScrollView { introduction }
       }
-      .multilineTextAlignment(.center)
-      .frame(maxWidth: .infinity)
-      .padding(.horizontal, 28)
-    }
-    .safeAreaInset(edge: .bottom) {
-      VStack(spacing: 12) {
-        Button { isAdding = true } label: {
-          Text("Add Your TV").frame(maxWidth: .infinity)
-        }
-        .buttonStyle(.glassProminent)
-        Button { store.add(.demo()) } label: {
-          Text("Try Without a TV").frame(maxWidth: .infinity)
-        }
-        .buttonStyle(.glass)
-      }
-      .controlSize(.large)
-      .padding(.horizontal, 28)
-      .padding(.bottom, 12)
+      .frame(maxHeight: .infinity)
+    } single: {
+      ScrollView { introduction.padding(.top, 80) }
+        .safeAreaInset(edge: .bottom) { buttons.padding(.bottom, 12) }
     }
     .sheet(isPresented: $isAdding) { AddTVView() }
+  }
+
+  private var introduction: some View {
+    VStack(spacing: 20) {
+      Image(systemName: "av.remote.fill")
+        .font(.system(size: symbolSize))
+        .foregroundStyle(.tint)
+        .accessibilityHidden(true)
+      Text("Your TV, in your hand")
+        .font(.largeTitle.bold())
+      Text("Serra controls a rooted LG TV that runs Glasshouse, straight over your home network. No account, no cloud.")
+        .foregroundStyle(.secondary)
+    }
+    .multilineTextAlignment(.center)
+    .frame(maxWidth: .infinity)
+    .padding(.horizontal, 28)
+  }
+
+  private var buttons: some View {
+    VStack(spacing: 12) {
+      Button { isAdding = true } label: {
+        Text("Add Your TV").frame(maxWidth: .infinity)
+      }
+      .buttonStyle(.glassProminent)
+      Button { store.add(.demo()) } label: {
+        Text("Try Without a TV").frame(maxWidth: .infinity)
+      }
+      .buttonStyle(.glass)
+    }
+    .controlSize(.large)
+    .frame(maxWidth: 460)
+    .frame(maxWidth: .infinity)
+    .padding(.horizontal, 28)
   }
 }
 

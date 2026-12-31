@@ -312,10 +312,12 @@ struct ScreenTimeView: View {
     DatePicker(title, selection: Binding(get: { ClockTime.date(value) ?? .now }, set: { date in
       bedtime[key] = ClockTime.text(date)
       saving?.cancel()
+      // For the TV it was picked on, even if another is chosen meanwhile.
+      let client = store.client, picked = bedtime
       saving = Task {
         try? await Task.sleep(for: .seconds(1))
         guard !Task.isCancelled else { return }
-        save(bedtime.mapValues { .string($0) })
+        save(picked.mapValues { .string($0) }, to: client)
       }
     }), displayedComponents: .hourAndMinute)
   }
@@ -339,11 +341,13 @@ struct ScreenTimeView: View {
 
   private func setLimits(_ limits: [String: Int]) { save(["apps": .object(limits.mapValues { .number(Double($0)) })]) }
 
-  private func save(_ patch: [String: JSON]) {
+  private func save(_ patch: [String: JSON]) { save(patch, to: store.client) }
+
+  private func save(_ patch: [String: JSON], to client: TVClient?) {
     let old = answer
     for (key, value) in patch { answer?["settings"][key] = value }
     Task {
-      do { answer = try await store.client?.post("/api/screentime", .object(patch)) ?? old }
+      do { answer = try await client?.post("/api/screentime", .object(patch)) ?? old }
       catch {
         answer = old
         store.failure = error.localizedDescription

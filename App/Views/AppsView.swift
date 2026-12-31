@@ -12,28 +12,17 @@ struct AppsView: View {
       WhenConnected {
         ScrollView {
           VStack(alignment: .leading, spacing: 28) {
-            grid("Inputs", matching(store.inputs)) { input in
-              tile(input) {
-                TVImage(address: input.picture, corner: 12) {
-                  Image(systemName: input.id == "tv" ? "antenna.radiowaves.left.and.right" : "cable.connector")
-                    .font(.title2).foregroundStyle(.tint)
-                }
-              } action: {
-                store.open(input)
-              }
+            TileSection("Inputs", matching(store.inputs)) { input in
+              AppTile(item: input) { open(input) }
             }
-            grid("Apps", matching(store.apps)) { app in
-              tile(app) {
-                AppIcon(app: app)
-              } action: {
-                store.open(app)
-              }
-              .contextMenu {
-                Button("Open", systemImage: "play.fill") { store.open(app) }
-                if running.contains(app.id) {
-                  Button("Close App", systemImage: "xmark") { close(["id": .string(app.id)]) }
+            TileSection("Apps", matching(store.apps)) { app in
+              AppTile(item: app, isRunning: running.contains(app.id)) { open(app) }
+                .contextMenu {
+                  Button("Open", systemImage: "play.fill") { store.open(app) }
+                  if running.contains(app.id) {
+                    Button("Close App", systemImage: "xmark") { close(["id": .string(app.id)]) }
+                  }
                 }
-              }
             }
           }
           .padding(20)
@@ -68,45 +57,9 @@ struct AppsView: View {
     search.isEmpty ? items : items.filter { $0.title.localizedStandardContains(search) }
   }
 
-  @ViewBuilder
-  private func grid(_ title: LocalizedStringKey, _ items: [TVStore.AppItem],
-                    @ViewBuilder cell: @escaping (TVStore.AppItem) -> some View) -> some View {
-    if !items.isEmpty {
-      VStack(alignment: .leading, spacing: 12) {
-        Text(title).font(.title3.bold()).accessibilityAddTraits(.isHeader)
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 12, alignment: .top)], spacing: 12) {
-          ForEach(items) { cell($0) }
-        }
-      }
-    }
-  }
-
-  private func tile(_ item: TVStore.AppItem, @ViewBuilder icon: () -> some View, action: @escaping () -> Void) -> some View {
-    let isOn = store.isShowing(item)
-    return Button {
-      launches += 1
-      action()
-    } label: {
-      VStack(spacing: 8) {
-        icon().frame(width: 52, height: 52)
-        Text(item.title).font(.footnote.weight(.medium)).lineLimit(2, reservesSpace: true).multilineTextAlignment(.center)
-      }
-      .frame(maxWidth: .infinity)
-      .padding(.horizontal, 8).padding(.vertical, 12)
-      .background(.fill.tertiary, in: .rect(cornerRadius: Metrics.corner))
-      .overlay {
-        if isOn { RoundedRectangle(cornerRadius: Metrics.corner).strokeBorder(.tint, lineWidth: 2) }
-      }
-      .overlay(alignment: .topTrailing) {
-        if !isOn, running.contains(item.id) {
-          Circle().fill(.tint).frame(width: 8, height: 8).padding(10)
-        }
-      }
-      .contentShape(.rect(cornerRadius: Metrics.corner))
-    }
-    .buttonStyle(PressedStyle())
-    .accessibilityAddTraits(isOn ? .isSelected : [])
-    .accessibilityValue(!isOn && running.contains(item.id) ? Text("In memory") : Text(verbatim: ""))
+  private func open(_ item: TVStore.AppItem) {
+    launches += 1
+    store.open(item)
   }
 
   private func loadRunning() async {
@@ -118,6 +71,74 @@ struct AppsView: View {
     Task {
       do { try await store.client?.post("/api/apps/close", body) } catch { store.failure = error.localizedDescription }
       await loadRunning()
+    }
+  }
+}
+
+/// A titled grid of inputs or apps, or nothing where there are none.
+struct TileSection<Tile: View>: View {
+  let title: LocalizedStringKey
+  let items: [TVStore.AppItem]
+  let tile: (TVStore.AppItem) -> Tile
+
+  init(_ title: LocalizedStringKey, _ items: [TVStore.AppItem], @ViewBuilder tile: @escaping (TVStore.AppItem) -> Tile) {
+    self.title = title
+    self.items = items
+    self.tile = tile
+  }
+
+  var body: some View {
+    if !items.isEmpty {
+      VStack(alignment: .leading, spacing: 12) {
+        Text(title).font(.title3.bold()).accessibilityAddTraits(.isHeader)
+        TileGrid {
+          ForEach(items) { tile($0) }
+        }
+      }
+    }
+  }
+}
+
+/// An input or app to open, outlined while it is on screen.
+struct AppTile: View {
+  @Environment(TVStore.self) private var store
+  let item: TVStore.AppItem
+  var isRunning = false
+  let action: () -> Void
+
+  var body: some View {
+    let isOn = store.isShowing(item)
+    Button(action: action) {
+      VStack(spacing: 8) {
+        icon.frame(width: 52, height: 52)
+        Text(item.title).font(.footnote.weight(.medium)).lineLimit(2, reservesSpace: true).multilineTextAlignment(.center)
+      }
+      .frame(maxWidth: .infinity)
+      .padding(.horizontal, 8).padding(.vertical, 12)
+      .background(.fill.tertiary, in: .rect(cornerRadius: Metrics.corner))
+      .overlay {
+        if isOn { RoundedRectangle(cornerRadius: Metrics.corner).strokeBorder(.tint, lineWidth: 2) }
+      }
+      .overlay(alignment: .topTrailing) {
+        if !isOn, isRunning {
+          Circle().fill(.tint).frame(width: 8, height: 8).padding(10)
+        }
+      }
+      .contentShape(.rect(cornerRadius: Metrics.corner))
+    }
+    .buttonStyle(PressedStyle())
+    .accessibilityAddTraits(isOn ? .isSelected : [])
+    .accessibilityValue(!isOn && isRunning ? Text("In memory") : Text(verbatim: ""))
+  }
+
+  @ViewBuilder private var icon: some View {
+    if item.input == nil {
+      AppIcon(app: item)
+    } else {
+      TVImage(address: item.picture, corner: 12) {
+        Image(systemName: item.id == "tv" ? "antenna.radiowaves.left.and.right" : "cable.connector")
+          .font(.title2).foregroundStyle(.tint)
+      }
     }
   }
 }

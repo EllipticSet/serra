@@ -4,10 +4,56 @@ import SwiftUI
 struct AdjustView: View {
   @Environment(TVStore.self) private var store
 
+  @State private var page: Page?
+
+  /// The TV's full settings, by subject.
+  private enum Page: CaseIterable {
+    case picture, sound, game, hdmi, devices, timers, access, pointer
+
+    var title: LocalizedStringKey {
+      switch self {
+      case .picture: "Picture"
+      case .sound: "Sound"
+      case .game: "Game"
+      case .hdmi: "HDMI"
+      case .devices: "Devices"
+      case .timers: "Timers"
+      case .access: "Subtitles and Accessibility"
+      case .pointer: "Pointer"
+      }
+    }
+
+    var symbol: String {
+      switch self {
+      case .picture: "photo.tv"
+      case .sound: "hifispeaker.fill"
+      case .game: "gamecontroller.fill"
+      case .hdmi: "cable.connector"
+      case .devices: "link"
+      case .timers: "timer"
+      case .access: "accessibility"
+      case .pointer: "hand.point.up.left.fill"
+      }
+    }
+
+    var source: TVSettingsView.Source {
+      switch self {
+      case .picture: .picture
+      case .sound: .sections(["sound", "equaliser"])
+      case .game: .sections(["game"])
+      case .hdmi: .sections(["hdmi"])
+      case .devices: .sections(["devices"])
+      case .timers: .sections(["timers"])
+      case .access: .sections(["subtitles", "accessibility"])
+      case .pointer: .sections(["pointer"])
+      }
+    }
+  }
+
   var body: some View {
-    NavigationStack {
+    ListAndPage(page: $page, first: store.isOnline ? .picture : nil) { page in
       WhenConnected {
-        Form {
+        List(selection: page) {
           Group {
             picture
             sound
@@ -15,23 +61,17 @@ struct AdjustView: View {
           }
           .disabled(!store.canControl || !store.isAwake)
           Section("All Settings") {
-            link("Picture", "photo.tv", .picture)
-            link("Sound", "hifispeaker.fill", .sections(["sound", "equaliser"]))
-            link("Game", "gamecontroller.fill", .sections(["game"]))
-            link("HDMI", "cable.connector", .sections(["hdmi"]))
-            link("Devices", "link", .sections(["devices"]))
-            link("Timers", "timer", .sections(["timers"]))
-            link("Subtitles and Accessibility", "accessibility", .sections(["subtitles", "accessibility"]))
-            link("Pointer", "hand.point.up.left.fill", .sections(["pointer"]))
+            ForEach(Page.allCases, id: \.self) { page in
+              NavigationLink(value: page) { Label(page.title, systemImage: page.symbol) }
+            }
           }
         }
+        .listStyle(.insetGrouped)
       }
       .navigationTitle("Adjust")
+    } detail: { page in
+      TVSettingsView(title: page.title, source: page.source)
     }
-  }
-
-  private func link(_ title: LocalizedStringKey, _ symbol: String, _ source: TVSettingsView.Source) -> some View {
-    NavigationLink { PerTV { TVSettingsView(title: title, source: source) } } label: { Label(title, systemImage: symbol) }
   }
 
   @ViewBuilder private var picture: some View {

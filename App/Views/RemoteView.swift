@@ -2,8 +2,6 @@ import SwiftUI
 
 struct RemoteView: View {
   @Environment(TVStore.self) private var store
-  @Environment(\.horizontalSizeClass) private var horizontalSize
-  @Environment(\.verticalSizeClass) private var verticalSize
   @AppStorage("remoteUsesTouchpad") private var usesTouchpad = false
   @State private var isAdding = false
   @State private var isTyping = false
@@ -13,34 +11,25 @@ struct RemoteView: View {
   var body: some View {
     NavigationStack {
       WhenConnected {
-        ScrollView {
-          VStack(spacing: 14) {
-            UpdateNotice()
-            nowShowing
-            if store.isAwake { inputs }
-            if isWide {
-              HStack(spacing: 32) {
-                surface
-                keys
-              }
-            } else {
-              surface
-              keys
-            }
-          }
-          .frame(maxWidth: isWide ? 860 : 460)
-          .frame(maxWidth: .infinity)
-          .padding(.horizontal, 20)
-          .padding(.bottom, 24)
-          .disabled(!store.canControl)
+        Halves {
+          remote(withContext: false)
+        } context: {
+          onTheTV
+        } single: {
+          remote(withContext: true)
         }
-        .scrollBounceBehavior(.basedOnSize)
+        .disabled(!store.canControl)
       }
       .navigationTitle(store.selected?.name ?? "")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .topBarLeading) { TVMenu(isAdding: $isAdding) }
-        ToolbarItem(placement: .topBarTrailing) { powerButton }
+        // The last to go where the bar runs out of room.
+        if #available(iOS 27.0, *) {
+          ToolbarItem(placement: .topBarTrailing) { powerButton }.visibilityPriority(.high)
+        } else {
+          ToolbarItem(placement: .topBarTrailing) { powerButton }
+        }
       }
       .sheet(isPresented: $isAdding) { AddTVView() }
       .sheet(isPresented: $isTyping) { KeyboardSheet() }
@@ -49,14 +38,74 @@ struct RemoteView: View {
     }
   }
 
-  private var isWide: Bool { horizontalSize == .regular || verticalSize == .compact }
+  /// The remote as large as fits, so that it scrolls only as a last resort.
+  /// With the context, what is on the TV goes above it.
+  private func remote(withContext: Bool) -> some View {
+    GeometryReader { space in
+      let isWide = space.size.width > space.size.height
+      ViewThatFits(in: .vertical) {
+        if !withContext { layout(.large, isWide: isWide, withContext: false) }
+        layout(.regular, isWide: isWide, withContext: withContext)
+        layout(.small, isWide: isWide, withContext: withContext)
+        ScrollView { layout(.small, isWide: isWide, withContext: withContext) }
+          .scrollBounceBehavior(.basedOnSize)
+      }
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: withContext ? .top : .center)
+    }
+  }
 
-  private var keys: some View {
-    VStack(spacing: 14) {
+  private func layout(_ size: RemoteSize, isWide: Bool, withContext: Bool) -> some View {
+    VStack(spacing: size.spacing) {
+      if withContext {
+        UpdateNotice()
+        nowShowing()
+        if store.isAwake { inputs }
+      }
+      if isWide {
+        HStack(spacing: 32) {
+          surface(size).frame(maxWidth: 260)
+          keys(size)
+        }
+      } else {
+        surface(size)
+        keys(size)
+      }
+    }
+    .frame(maxWidth: isWide ? 860 : 460)
+    .frame(maxWidth: .infinity)
+    .padding(.horizontal, 20)
+    .padding(.bottom, 8)
+    .environment(\.remoteSize, size)
+  }
+
+  /// What the TV shows and what else it could, beside the remote.
+  private var onTheTV: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: 24) {
+        UpdateNotice()
+        nowShowing(.leading)
+        if store.isAwake {
+          TileSection("Inputs", store.inputs) { input in AppTile(item: input) { open(input) } }
+          TileSection("Apps", store.apps) { app in AppTile(item: app) { open(app) } }
+        }
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .padding(20)
+    }
+    .scrollBounceBehavior(.basedOnSize)
+  }
+
+  private func keys(_ size: RemoteSize) -> some View {
+    VStack(spacing: size.spacing) {
       navigation
-      rockers
+      rockers(size)
       playback
     }
+  }
+
+  private func open(_ item: TVStore.AppItem) {
+    presses += 1
+    store.open(item)
   }
 
   private func press(_ key: String) {
@@ -74,10 +123,11 @@ struct RemoteView: View {
     .accessibilityLabel(store.isAwake ? "Switch Off" : "Switch On")
   }
 
-  private var nowShowing: some View {
-    VStack(spacing: 2) {
+  private func nowShowing(_ alignment: HorizontalAlignment = .center) -> some View {
+    VStack(alignment: alignment, spacing: 2) {
       Text("On Screen").font(.footnote).foregroundStyle(.secondary)
-      Text(store.nowShowing).font(.title3.weight(.semibold)).multilineTextAlignment(.center)
+      Text(store.nowShowing).font(.title3.weight(.semibold))
+        .multilineTextAlignment(alignment == .leading ? .leading : .center)
       if store.isScreenOff {
         Button("Turn Screen On") { store.run("screenOn") }.buttonStyle(.bordered).padding(.top, 6)
       }
@@ -92,8 +142,7 @@ struct RemoteView: View {
         ForEach(store.inputs) { input in
           let isOn = store.isShowing(input)
           Button {
-            presses += 1
-            store.open(input)
+            open(input)
           } label: {
             HStack(spacing: 8) {
               if input.picture != nil {
@@ -117,9 +166,9 @@ struct RemoteView: View {
     .clipShape(.rect(cornerRadius: Metrics.corner))
   }
 
-  @ViewBuilder private var surface: some View {
+  @ViewBuilder private func surface(_ size: RemoteSize) -> some View {
     let hasPointer = store.caps["pointer"].isTrue
-    VStack(spacing: 14) {
+    VStack(spacing: size.spacing) {
       if hasPointer {
         Picker("Control", selection: $usesTouchpad) {
           Text("Buttons").tag(false)
@@ -130,10 +179,10 @@ struct RemoteView: View {
       }
       if hasPointer, usesTouchpad {
         Touchpad(link: store.pointer) { presses += 1 }
-          .frame(height: 214)
+          .frame(height: size.pad)
       } else {
         DirectionPad(press: press)
-          .frame(width: 214, height: 214)
+          .frame(width: size.pad, height: size.pad)
       }
     }
   }
@@ -147,14 +196,14 @@ struct RemoteView: View {
     }
   }
 
-  private var rockers: some View {
+  private func rockers(_ size: RemoteSize) -> some View {
     HStack(spacing: 14) {
       Rocker(title: store.volume.map { "\(Int($0))" } ?? String(localized: "Vol"),
              up: ("Volume Up", "plus"), down: ("Volume Down", "minus")) { step in
         presses += 1
         store.run("volumeStep", .number(Double(step)), quiet: true)
       }
-      VStack(spacing: 14) {
+      VStack(spacing: size.spacing) {
         RemoteKey(store.isMuted ? "Unmute" : "Mute", systemImage: store.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill",
                   isOn: store.isMuted) {
           presses += 1
@@ -190,8 +239,22 @@ enum Metrics {
   static let corner: CGFloat = 20
 }
 
+/// How large the remote is drawn, for the room there is.
+enum RemoteSize {
+  case small, regular, large
+
+  var key: CGFloat { switch self { case .small: 46; case .regular: 52; case .large: 58 } }
+  var pad: CGFloat { switch self { case .small: 176; case .regular: 214; case .large: 244 } }
+  var spacing: CGFloat { switch self { case .small: 10; case .regular: 14; case .large: 16 } }
+}
+
+extension EnvironmentValues {
+  @Entry var remoteSize = RemoteSize.regular
+}
+
 /// One of the remote's keys.
 struct RemoteKey: View {
+  @Environment(\.remoteSize) private var size
   let title: LocalizedStringKey
   let systemImage: String
   var isOn = false
@@ -208,7 +271,7 @@ struct RemoteKey: View {
     Button(action: action) {
       Image(systemName: systemImage)
         .font(.title3)
-        .frame(maxWidth: .infinity, minHeight: 52)
+        .frame(maxWidth: .infinity, minHeight: size.key)
         .foregroundStyle(isOn ? AnyShapeStyle(.background) : AnyShapeStyle(.primary))
         .background(isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.fill.tertiary), in: .rect(cornerRadius: Metrics.corner))
         .contentShape(.rect(cornerRadius: Metrics.corner))
@@ -231,6 +294,7 @@ struct PressedStyle: ButtonStyle {
 }
 
 private struct Rocker: View {
+  @Environment(\.remoteSize) private var size
   let title: String
   let up: (LocalizedStringKey, String)
   let down: (LocalizedStringKey, String)
@@ -244,7 +308,7 @@ private struct Rocker: View {
       half(down, -1)
     }
     // As tall as the two keys beside it, however large the text.
-    .frame(maxWidth: .infinity, minHeight: 118, maxHeight: .infinity)
+    .frame(maxWidth: .infinity, minHeight: size.key * 2 + size.spacing, maxHeight: .infinity)
     .background(.fill.tertiary, in: .rect(cornerRadius: Metrics.corner))
   }
 
@@ -261,6 +325,7 @@ private struct Rocker: View {
 }
 
 private struct DirectionPad: View {
+  @Environment(\.remoteSize) private var size
   let press: (String) -> Void
 
   var body: some View {
@@ -272,7 +337,7 @@ private struct DirectionPad: View {
       arrow("Right", "chevron.right", "right", .trailing)
       Button { press("ok") } label: {
         Text(verbatim: "OK").font(.title2.weight(.semibold))
-          .frame(width: 84, height: 84)
+          .frame(width: size.pad * 0.4, height: size.pad * 0.4)
           .background(.background, in: .circle)
           .contentShape(.circle)
       }
@@ -285,7 +350,7 @@ private struct DirectionPad: View {
   private func arrow(_ title: LocalizedStringKey, _ symbol: String, _ key: String, _ edge: Alignment) -> some View {
     Button { press(key) } label: {
       Image(systemName: symbol).font(.title2.weight(.semibold))
-        .frame(width: 64, height: 64)
+        .frame(width: size.pad * 0.3, height: size.pad * 0.3)
         .contentShape(.rect)
     }
     .buttonStyle(PressedStyle())

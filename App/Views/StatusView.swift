@@ -3,10 +3,14 @@ import SwiftUI
 struct StatusView: View {
   @Environment(TVStore.self) private var store
 
+  @State private var page: Page?
+
+  private enum Page { case history }
+
   var body: some View {
-    NavigationStack {
+    ListAndPage(page: $page, first: store.isOnline ? .history : nil, opensFirst: true) { page in
       WhenConnected {
-        List {
+        List(selection: page) {
           Section {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 12)], spacing: 12) {
               if let temp = store.stats["temp"].double {
@@ -61,12 +65,15 @@ struct StatusView: View {
           }
 
           Section {
-            NavigationLink { PerTV { HistoryView() } } label: { Label("Charts and History", systemImage: "chart.xyaxis.line") }
+            NavigationLink(value: Page.history) { Label("Charts and History", systemImage: "chart.xyaxis.line") }
           }
         }
+        .listStyle(.insetGrouped)
         .refreshable { await store.refresh() }
       }
       .navigationTitle("Status")
+    } detail: { _ in
+      HistoryView()
     }
   }
 
@@ -79,13 +86,26 @@ struct StatusView: View {
   }
 
   private func tile(_ title: LocalizedStringKey, _ symbol: String, _ value: String, fraction: Double) -> some View {
+    ReadingTile(title: title, symbol: symbol, value: value, fraction: fraction)
+  }
+}
+
+private struct ReadingTile: View {
+  @Environment(\.isBesidePage) private var isBesidePage
+  let title: LocalizedStringKey
+  let symbol: String
+  let value: String
+  let fraction: Double
+
+  var body: some View {
     VStack(alignment: .leading, spacing: 8) {
       Label(title, systemImage: symbol).font(.subheadline).foregroundStyle(.secondary)
+        .lineLimit(1).minimumScaleFactor(0.75)
       Text(value).font(.title.weight(.semibold)).monospacedDigit().contentTransition(.numericText())
       ProgressView(value: min(max(fraction, 0), 1)).accessibilityHidden(true)
     }
     .padding(16)
-    .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: Metrics.corner))
+    .background(isBesidePage ? AnyShapeStyle(.fill.quaternary) : AnyShapeStyle(Color(.secondarySystemGroupedBackground)), in: .rect(cornerRadius: Metrics.corner))
     .accessibilityElement(children: .combine)
   }
 }

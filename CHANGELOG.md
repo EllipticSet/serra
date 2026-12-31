@@ -21,4 +21,6 @@ First release.
 - **Web dashboard**: open the rest of Glasshouse's pages, such as IPTV's sources and guide and Home Assistant, inside the app.
 - **Widget**: a small remote on the Home Screen, in two sizes, whose mute key is colored while the TV is muted.
 - **App lock**: optional, with Face ID, Touch ID or the iPhone's passcode.
+- **iPhone Duo**: the remote beside what’s on the TV when it’s open, lists beside their pages, and nothing hidden in the fold. Fully open, the tabs move to a column on the left, which narrows to leave room for two more. Adjust and More open as one wide list, and a page you choose opens beside it.
+- **App updates**: Serra’s version at the bottom of More, and an optional daily check that notifies you of a new release. It’s off until you turn it on.
 - **Demo TV**: try the app without a TV.

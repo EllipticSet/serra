@@ -6,10 +6,27 @@ struct MoreView: View {
   @State private var isAdding = false
   @State private var isRestarting = false
   @State private var editing: SavedTV?
+  @State private var page: Page?
+
+  private enum Page: Hashable {
+    case privacy, oledCare, screenSaver, update, channels, system, inputs, ambient
+    /// One of the web dashboard's own tabs.
+    case dashboard(String)
+  }
+
+  /// The page open, unless the TV now in use doesn't have it.
+  private var openPage: Binding<Page?> {
+    Binding(get: {
+      switch page {
+      case .oledCare where store.isOnline && !store.isOLED, .ambient where store.isOnline && !store.hasAmbientLight: nil
+      default: page
+      }
+    }, set: { page = $0 })
+  }
 
   var body: some View {
-    NavigationStack {
-      List {
+    ListAndPage(page: openPage, first: store.isOnline ? .privacy : nil) { page in
+      List(selection: page) {
         Section("TVs") {
           ForEach(store.tvs) { tv in
             HStack(spacing: 12) {
@@ -41,18 +58,19 @@ struct MoreView: View {
 
         if store.isOnline {
           Section("Look After It") {
-            NavigationLink { PerTV { PrivacyView() } } label: { Label("Privacy", systemImage: "hand.raised.fill") }
+            NavigationLink(value: Page.privacy) { Label("Privacy", systemImage: "hand.raised.fill") }.id(Page.privacy)
             if store.isOLED {
-              NavigationLink { PerTV { OLEDCareView() } } label: { Label("OLED Care", systemImage: "sparkles.tv") }
+              NavigationLink(value: Page.oledCare) { Label("OLED Care", systemImage: "sparkles.tv") }.id(Page.oledCare)
             }
-            NavigationLink { PerTV { ScreenSaverView() } } label: { Label("Screen Saver", systemImage: "moon.zzz.fill") }
-            NavigationLink { PerTV { UpdateView() } } label: {
+            NavigationLink(value: Page.screenSaver) { Label("Screen Saver", systemImage: "moon.zzz.fill") }.id(Page.screenSaver)
+            NavigationLink(value: Page.update) {
               LabeledContent {
                 if let version = store.availableUpdate { Text(version) }
               } label: {
                 Label("Glasshouse Update", systemImage: "arrow.down.circle.fill")
               }
             }
+            .id(Page.update)
             Button("Restart TV…", systemImage: "arrow.clockwise", role: .destructive) { isRestarting = true }
               .listItemTint(.red)
               .disabled(!store.canPower)
@@ -65,20 +83,20 @@ struct MoreView: View {
           }
 
           Section("Watch") {
-            NavigationLink { PerTV { ChannelsView() } } label: { Label("Channels and IPTV", systemImage: "list.bullet.rectangle") }
+            NavigationLink(value: Page.channels) { Label("Channels and IPTV", systemImage: "list.bullet.rectangle") }.id(Page.channels)
           }
 
           Section("Set Up") {
-            NavigationLink { PerTV { SystemView() } } label: { Label("System", systemImage: "gearshape.fill") }
-            NavigationLink { PerTV { InputsView() } } label: { Label("Inputs", systemImage: "cable.connector") }
+            NavigationLink(value: Page.system) { Label("System", systemImage: "gearshape.fill") }.id(Page.system)
+            NavigationLink(value: Page.inputs) { Label("Inputs", systemImage: "cable.connector") }.id(Page.inputs)
             if store.hasAmbientLight {
-              NavigationLink { PerTV { AmbientView() } } label: { Label("Ambient Light", systemImage: "lightbulb.fill") }
+              NavigationLink(value: Page.ambient) { Label("Ambient Light", systemImage: "lightbulb.fill") }.id(Page.ambient)
             }
           }
 
           Section {
             ForEach(Self.dashboard, id: \.0) { tab, title, symbol in
-              NavigationLink { PerTV { DashboardView(tab: tab, title: title) } } label: { Label(title, systemImage: symbol) }
+              NavigationLink(value: Page.dashboard(tab)) { Label(title, systemImage: symbol) }.id(Page.dashboard(tab))
             }
           } header: {
             Text("Web Dashboard")
@@ -120,11 +138,26 @@ struct MoreView: View {
         } footer: {
           Text("Serra is an independent app. It isn’t made by the Glasshouse project or by LG.")
         }
+
+        AboutSection()
       }
+      .listStyle(.insetGrouped)
       .navigationTitle("More")
-      .sheet(isPresented: $isAdding) { AddTVView() }
-      .sheet(item: $editing) { EditTVView(tv: $0) }
+    } detail: { page in
+      switch page {
+      case .privacy: PrivacyView()
+      case .oledCare: OLEDCareView()
+      case .screenSaver: ScreenSaverView()
+      case .update: UpdateView()
+      case .channels: ChannelsView()
+      case .system: SystemView()
+      case .inputs: InputsView()
+      case .ambient: AmbientView()
+      case .dashboard(let tab): DashboardView(tab: tab, title: Self.dashboard.first { $0.0 == tab }?.1 ?? "Web Dashboard")
+      }
     }
+    .sheet(isPresented: $isAdding) { AddTVView() }
+    .sheet(item: $editing) { EditTVView(tv: $0) }
   }
 
   private static let dashboard: [(String, LocalizedStringKey, String)] = [
