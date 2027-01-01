@@ -14,6 +14,8 @@ final class TVStore {
     var input: String?
     /// Where the TV keeps the owner's own picture for it.
     var picture: String?
+    /// Whether it is an input with nothing connected.
+    var isUnused = false
 
     /// Where the TV has an app's icon.
     var icon: String { "/api/apps/icon?id=" + (id.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? id) }
@@ -243,7 +245,8 @@ final class TVStore {
 
   private static func items(_ list: JSON, _ name: String) -> [AppItem] {
     list.array.compactMap { item in
-      item["id"].string.map { AppItem(id: $0, title: item[name].string ?? $0, input: item["input"].string, picture: item["picture"].string) }
+      item["id"].string.map { AppItem(id: $0, title: item[name].string ?? $0, input: item["input"].string, picture: item["picture"].string,
+                                       isUnused: item["unused"].isTrue) }
     }
   }
 
@@ -258,9 +261,12 @@ final class TVStore {
         .map(\.element)
     }
     let all = Self.items(catalogue["devices"], "name").filter { $0.input != nil }
-    let hidden = Set(catalogue["layout"]["hidden"]["dev"].array)
-    inputs = arranged(all.filter { !hidden.contains(.string($0.id)) }, "dev")
-    apps = arranged(Self.items(catalogue["apps"], "title"), "app")
+    func shown(_ items: [AppItem], _ row: String) -> [AppItem] {
+      let hidden = Set(catalogue["layout"]["hidden"][row].array)
+      return arranged(items.filter { !hidden.contains(.string($0.id)) }, row)
+    }
+    inputs = shown(all, "dev")
+    apps = shown(Self.items(catalogue["apps"], "title"), "app")
     folder = Set(catalogue["layout"]["folder"].array.compactMap(\.string))
     barOrder = catalogue["bar"].array.compactMap(\.string)
     hasInputs = !all.isEmpty
@@ -431,7 +437,7 @@ final class TVStore {
 
 extension [String] {
   /// With the wanted ones in their new order, in the places they had among
-  /// them. The others, such as hidden inputs, stay where they are.
+  /// them. The others, such as hidden ones, stay where they are.
   func rearranged(as wanted: [String]) -> [String] {
     var next = wanted.filter(contains).makeIterator()
     let moving = Set(wanted)

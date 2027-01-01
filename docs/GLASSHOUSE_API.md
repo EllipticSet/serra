@@ -270,7 +270,7 @@ The inputs and apps as Glasshouse Home has them. Timeout: 12 seconds, or 20 to e
 | `apps[]` | Apps: `id`, `title` |
 | `order.dev[]`, `order.app[]` | Order of the inputs and apps, by `id` |
 | `bar[]` | Order on Glasshouse Bar |
-| `layout.hidden.dev[]` | Hidden inputs |
+| `layout.hidden.dev[]`, `layout.hidden.app[]` | Hidden inputs and apps, by `id` |
 | `layout.folder[]` | Apps in the More apps folder, by `id` |
 | `layout.sort.dev` | `recent` when the last opened come first |
 | `enabled`, `guideTile` | The TV Guide tile, which exists only on Glasshouse Home |
@@ -298,7 +298,7 @@ Serra sends only the fields that change.
 | `hidden` | `{ "dev": […] }`, with all the hidden inputs |
 | `deviceNames` | `{ "<id>": "New name" }`, up to 60 characters. An empty name goes back to the standard one |
 
-When the inputs or apps are arranged, Serra reads the order again first and leaves the ones it doesn't show, such as hidden inputs, in their places.
+When the inputs or apps are arranged, Serra reads the order again first and leaves the ones it doesn't show, such as hidden ones, in their places.
 
 ### Pictures of the inputs
 

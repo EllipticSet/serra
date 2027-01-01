@@ -580,7 +580,7 @@ struct AppTile: View {
       Button(action: action) { tile(isOn) }
         .buttonStyle(PressedStyle())
         .accessibilityAddTraits(isOn ? .isSelected : [])
-        .accessibilityValue(!isOn && isRunning ? Text("In memory") : Text(verbatim: ""))
+        .accessibilityValue(item.isUnused ? Text("Nothing connected") : !isOn && isRunning ? Text("In memory") : Text(verbatim: ""))
     } else {
       tile(isOn)
     }
@@ -595,7 +595,7 @@ struct AppTile: View {
       AppIcon(app: item)
     } else {
       TVImage(address: item.picture, corner: 12) {
-        Image(systemName: item.id == "tv" ? "antenna.radiowaves.left.and.right" : "cable.connector")
+        Image(systemName: item.id == "tv" ? "antenna.radiowaves.left.and.right" : item.isUnused ? "cable.connector.slash" : "cable.connector")
           .font(.title2).foregroundStyle(.tint)
       }
     }

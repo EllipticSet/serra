@@ -92,7 +92,7 @@ struct TVImage<Fallback: View>: View {
   /// before one that does.
   @State private var isMissing = false
 
-  private var known: UIImage? {
+  private var known: TVPictures.Saved? {
     guard let address, let tv = store.selectedID else { return nil }
     return TVPictures.known(address, of: tv)
   }
@@ -100,7 +100,7 @@ struct TVImage<Fallback: View>: View {
   var body: some View {
     Group {
       // Those in memory first, so that a tile picked up has its picture at once.
-      if address != nil, let image = known ?? image {
+      if address != nil, let image = known?.image ?? image {
         Image(uiImage: image).resizable().scaledToFit().clipShape(.rect(cornerRadius: corner)).foregroundStyle(iconStyle)
       } else {
         fallback.opacity(address == nil || isMissing ? 1 : 0)
@@ -108,13 +108,16 @@ struct TVImage<Fallback: View>: View {
     }
     .accessibilityHidden(true)
     .task(id: address) {
-      image = known
-      isMissing = false
-      guard image == nil, let address, let client = store.client, let tv = store.selectedID else { return }
-      let saved = await TVPictures.saved(address, of: tv)
-      guard !Task.isCancelled else { return }
+      var saved = known
       image = saved?.image
-      isMissing = saved == nil
+      isMissing = false
+      guard let address, let client = store.client, let tv = store.selectedID else { return }
+      if saved == nil {
+        saved = await TVPictures.saved(address, of: tv)
+        guard !Task.isCancelled else { return }
+        image = saved?.image
+        isMissing = saved == nil
+      }
       if saved?.isFresh != true, let loaded = await TVPictures.load(address, of: tv, from: client), !Task.isCancelled { image = loaded }
     }
   }

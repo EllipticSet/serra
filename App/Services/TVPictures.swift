@@ -7,14 +7,23 @@ import UIKit
 enum TVPictures {
   /// How long one is used before asking the TV for it again.
   private static let fresh: TimeInterval = 24 * 60 * 60
-  private static let memory = NSCache<NSString, UIImage>()
+  private static let memory = NSCache<NSString, Saved>()
 
-  struct Saved: Sendable {
+  final class Saved: Sendable {
     let image: UIImage
-    let isFresh: Bool
+    /// When the TV gave it.
+    private let date: Date
+
+    var isFresh: Bool { abs(date.timeIntervalSinceNow) < fresh }
+
+    init(image: UIImage, date: Date) {
+      self.image = image
+      self.date = date
+    }
   }
 
-  static func known(_ address: String, of tv: UUID) -> UIImage? {
+  /// The one in memory, if any.
+  static func known(_ address: String, of tv: UUID) -> Saved? {
     memory.object(forKey: key(address, tv))
   }
 
@@ -22,15 +31,16 @@ enum TVPictures {
   @concurrent static func saved(_ address: String, of tv: UUID) async -> Saved? {
     let file = file(address, tv)
     guard let data = try? Data(contentsOf: file), let image = image(from: data) else { return nil }
-    memory.setObject(image, forKey: key(address, tv))
     let date = try? FileManager.default.attributesOfItem(atPath: file.path)[.modificationDate] as? Date
-    return Saved(image: image, isFresh: date.map { abs($0.timeIntervalSinceNow) < fresh } ?? false)
+    let saved = Saved(image: image, date: date ?? .distantPast)
+    memory.setObject(saved, forKey: key(address, tv))
+    return saved
   }
 
   /// The one the TV has now.
   @concurrent static func load(_ address: String, of tv: UUID, from client: TVClient) async -> UIImage? {
     guard let data = await client.image(at: address), !Task.isCancelled, let image = image(from: data) else { return nil }
-    memory.setObject(image, forKey: key(address, tv))
+    memory.setObject(Saved(image: image, date: .now), forKey: key(address, tv))
     // The demo's are gone once Serra closes.
     if client.demo == nil {
       try? FileManager.default.createDirectory(at: folder(tv), withIntermediateDirectories: true)

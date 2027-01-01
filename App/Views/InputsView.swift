@@ -107,7 +107,7 @@ struct InputTile: Identifiable, Hashable {
   var name: String { isGuide ? String(localized: "TV Guide") : device["name"].string ?? id }
   var defaultName: String { device["defaultName"].string ?? name }
   var picture: String? { device["picture"].string }
-  var symbol: String { isTuner ? "antenna.radiowaves.left.and.right" : isGuide ? "list.bullet.rectangle" : "cable.connector" }
+  var symbol: String { isTuner ? "antenna.radiowaves.left.and.right" : isGuide ? "list.bullet.rectangle" : device["unused"].isTrue ? "cable.connector.slash" : "cable.connector" }
 
   /// The name Glasshouse keeps its picture under.
   var pictureName: String {
