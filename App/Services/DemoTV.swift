@@ -176,7 +176,7 @@ actor DemoTV {
         "apps": .array(apps.map { ["id": .string($0.0), "title": .string($0.1)] }),
         "devices": .array(inputs.map(device)), "enabled": true, "order": ["dev": inputOrder, "app": appOrder],
         "bar": ["hdmi2", "hdmi1", "youtube.leanback.v4", "spotify-beehive", "netflix"],
-        "layout": ["hidden": ["dev": hiddenInputs], "sort": ["dev": inputSort, "app": appSort]],
+        "layout": ["folder": ["spotify-beehive", "com.webos.app.browser"], "hidden": ["dev": hiddenInputs], "sort": ["dev": inputSort, "app": appSort]],
       ]
     case "/api/hdmi":
       return ["ok": true, "earcPort": 2, "inputs": .array((1...4).map(port))]

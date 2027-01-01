@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.2.0
+
+### Added
+- **Apps**: the More apps folder of Glasshouse Home, as a tile at the end of the apps. Edit shows its apps in a section of their own, and a search finds them too.
+- **Apps**: an input with nothing connected has a crossed-out icon, unless you chose one for it.
+- **More**: a Settings button at the top, for Serra's own settings: the lock, updates and information about the app.
+
+### Changed
+- App icons, inputs' pictures and channel logos are kept on the iPhone, so they no longer load again each time Serra opens.
+- **Apps**: while you arrange inputs and apps, the page scrolls when you drag a tile near the top or bottom.
+
+### Fixed
+- **Apps**: a tile being dragged no longer has a white square around it, and no longer disappears for a moment when you let go.
+- **Apps** and **Remote**: apps hidden on Glasshouse Home no longer show in Serra.
+
 ## 1.1.1
 
 ### Added

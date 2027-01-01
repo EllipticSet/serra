@@ -14,6 +14,11 @@ final class TVStore {
     var input: String?
     /// Where the TV keeps the owner's own picture for it.
     var picture: String?
+    /// Whether it is an input with nothing connected.
+    var isUnused = false
+
+    /// Where the TV has an app's icon.
+    var icon: String { "/api/apps/icon?id=" + (id.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? id) }
   }
 
   private(set) var tvs: [SavedTV]
@@ -39,6 +44,11 @@ final class TVStore {
   private var hasInputs = false
   /// Whether Glasshouse keeps the order of the inputs and apps.
   private(set) var canArrange = false
+  /// The apps in Glasshouse Home's More apps folder.
+  private var folder: Set<String> = []
+  /// The apps outside that folder and in it, both in the order of all of them.
+  var rowApps: [AppItem] { apps.filter { !folder.contains($0.id) } }
+  var folderApps: [AppItem] { apps.filter { folder.contains($0.id) } }
   /// The inputs and apps on Glasshouse Bar, which can have an order of its own.
   private(set) var barOrder: [String] = []
   /// Whether Glasshouse keeps the inputs' names and icons, to change them.
@@ -103,6 +113,7 @@ final class TVStore {
   func remove(_ tv: SavedTV) {
     tvs.removeAll { $0.id == tv.id }
     Keychain.delete(tv.id)
+    TVPictures.forget(tv.id)
     if selectedID == tv.id {
       selectedID = tvs.first?.id
       connect()
@@ -157,6 +168,7 @@ final class TVStore {
     apps = []
     inputs = []
     canArrange = false
+    folder = []
     barOrder = []
     canEditInputs = false
     canMoveInputs = false
@@ -221,6 +233,7 @@ final class TVStore {
       canArrange = false
       canEditInputs = false
       canMoveInputs = false
+      folder = []
       barOrder = []
       if case .object(let names) = stats["inputs"] {
         inputs = names.sorted { $0.key < $1.key }.map { AppItem(id: $0.key, title: $0.value.string ?? $0.key, input: $0.key) }
@@ -232,7 +245,8 @@ final class TVStore {
 
   private static func items(_ list: JSON, _ name: String) -> [AppItem] {
     list.array.compactMap { item in
-      item["id"].string.map { AppItem(id: $0, title: item[name].string ?? $0, input: item["input"].string, picture: item["picture"].string) }
+      item["id"].string.map { AppItem(id: $0, title: item[name].string ?? $0, input: item["input"].string, picture: item["picture"].string,
+                                       isUnused: item["unused"].isTrue) }
     }
   }
 
@@ -247,9 +261,13 @@ final class TVStore {
         .map(\.element)
     }
     let all = Self.items(catalogue["devices"], "name").filter { $0.input != nil }
-    let hidden = Set(catalogue["layout"]["hidden"]["dev"].array)
-    inputs = arranged(all.filter { !hidden.contains(.string($0.id)) }, "dev")
-    apps = arranged(Self.items(catalogue["apps"], "title"), "app")
+    func shown(_ items: [AppItem], _ row: String) -> [AppItem] {
+      let hidden = Set(catalogue["layout"]["hidden"][row].array)
+      return arranged(items.filter { !hidden.contains(.string($0.id)) }, row)
+    }
+    inputs = shown(all, "dev")
+    apps = shown(Self.items(catalogue["apps"], "title"), "app")
+    folder = Set(catalogue["layout"]["folder"].array.compactMap(\.string))
     barOrder = catalogue["bar"].array.compactMap(\.string)
     hasInputs = !all.isEmpty
     canArrange = true
@@ -419,7 +437,7 @@ final class TVStore {
 
 extension [String] {
   /// With the wanted ones in their new order, in the places they had among
-  /// them. The others, such as hidden inputs, stay where they are.
+  /// them. The others, such as hidden ones, stay where they are.
   func rearranged(as wanted: [String]) -> [String] {
     var next = wanted.filter(contains).makeIterator()
     let moving = Set(wanted)

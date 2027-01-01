@@ -182,7 +182,7 @@ To look around first, choose **Try Without a TV**.
 - The widget controls the TV you last used in Serra. If the TV asks for a password, its keys open the app instead. App lock protects only the app: the widget works without unlocking it.
 - Some sideloading tools ask whether to keep app extensions: keep them, or the widget won’t be there.
 - With an older version of Glasshouse that doesn't offer one of these pages, its web dashboard's page opens instead.
-- The order of the inputs and apps, and the hidden inputs, are Glasshouse's own, so they change on Glasshouse Home too.
+- The order of the inputs and apps, and which ones are hidden, are Glasshouse's own, shared with Glasshouse Home.
 - The touchpad appears only when the pointer is available in Glasshouse.
 - The automatic search looks for Glasshouse on port 8080, among the 254 addresses closest to your iPhone's. For any other setup, type the address.
 
@@ -219,7 +219,7 @@ Serra was developed with AI, through [Bitrig](https://bitrig.com), under the str
 
 ## Privacy
 
-Serra doesn't collect any data and talks only to your TV. The one exception is optional: with **More → Check for Updates** on, or when you choose **Check Now**, it asks GitHub for its own latest release. Tokens and sign-in keys stay in the iPhone's keychain, and neither the dashboard's password nor the PIN of locked channels is saved.
+Serra doesn't collect any data and talks only to your TV. The one exception is optional: with **More → Settings → Check for Updates** on, or when you choose **Check Now**, it asks GitHub for its own latest release. Tokens and sign-in keys stay in the iPhone's keychain, and neither the dashboard's password nor the PIN of locked channels is saved.
 
 The connection to Glasshouse is plain HTTP, as with its web dashboard, so use Serra on a network you trust. When you check for a Glasshouse update, it's the TV that contacts GitHub.
 

@@ -9,6 +9,8 @@ struct AppsView: View {
   /// The order being changed, until it is saved or left.
   @State private var layout: Layout?
   @State private var isSaving = false
+  /// Scrolls the tiles while one is dragged near an edge.
+  @State private var scrolling = EdgeScrolling()
 
   var body: some View {
     NavigationStack {
@@ -36,15 +38,9 @@ struct AppsView: View {
           AppTile(item: input) { open(input) }
             .contextMenu { menu(for: input) }
         }
-        TileSection("Apps", matching(store.apps)) { app in
-          AppTile(item: app, isRunning: running.contains(app.id)) { open(app) }
-            .contextMenu {
-              Button("Open", systemImage: "play.fill") { store.open(app) }
-              if running.contains(app.id) {
-                Button("Close App", systemImage: "xmark") { close(app) }
-              }
-            }
-        }
+        // A search looks in the folder too.
+        AppsSection(apps: search.isEmpty ? store.rowApps : matching(store.apps), folder: search.isEmpty ? store.folderApps : [],
+                    running: running, open: open, close: close)
       }
       .padding(20)
       .disabled(!store.canControl)
@@ -111,13 +107,15 @@ struct AppsView: View {
       VStack(alignment: .leading, spacing: 28) {
         Text("Touch and hold a tile, then drag it. The order is kept on the TV. Glasshouse Home uses it too, but other launchers may keep their own.")
           .font(.subheadline).foregroundStyle(.secondary)
-        ArrangedSection(title: "Inputs", items: layout.inputs)
-        ArrangedSection(title: "Apps", items: layout.apps)
+        ArrangedSection(title: "Inputs", items: layout.inputs, scrolling: scrolling)
+        ArrangedSection(title: "Apps", items: layout.apps, scrolling: scrolling)
+        ArrangedSection(title: "More Apps", items: layout.folder, scrolling: scrolling)
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(20)
       .disabled(isSaving)
     }
+    .edgeScrolling(scrolling)
   }
 
   @ToolbarContentBuilder private var toolbar: some ToolbarContent {
@@ -169,6 +167,7 @@ struct AppsView: View {
         try await store.arrange { inputs, apps in
           if new.inputs != new.oldInputs { inputs = inputs.rearranged(as: new.inputs.map(\.id)) }
           if new.apps != new.oldApps { apps = apps.rearranged(as: new.apps.map(\.id)) }
+          if new.folder != new.oldFolder { apps = apps.rearranged(as: new.folder.map(\.id)) }
         }
         if store.selectedID == tv { layout = nil }
       } catch { store.failure = error.localizedDescription }
@@ -202,14 +201,18 @@ struct AppsView: View {
 private struct Layout {
   var inputs: [TVStore.AppItem]
   var apps: [TVStore.AppItem]
+  var folder: [TVStore.AppItem]
   let oldInputs: [TVStore.AppItem]
   let oldApps: [TVStore.AppItem]
+  let oldFolder: [TVStore.AppItem]
 
   @MainActor init(_ store: TVStore) {
     inputs = store.inputs
-    apps = store.apps
+    apps = store.rowApps
+    folder = store.folderApps
     oldInputs = inputs
     oldApps = apps
+    oldFolder = folder
   }
 
   /// Takes another order. What it lacks goes after, as it was.
@@ -219,51 +222,79 @@ private struct Layout {
     }
     inputs = followed(inputs)
     apps = followed(apps)
+    folder = followed(folder)
   }
 }
 
 /// A titled grid of tiles to drag into another order.
+///
+/// The system's drag and drop shrinks what is dropped to nothing before its
+/// tile is back. Here the tile follows the finger, then settles in its place.
 private struct ArrangedSection: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.isEnabled) private var isEnabled
   let title: LocalizedStringKey
   @Binding var items: [TVStore.AppItem]
+  let scrolling: EdgeScrolling
+  @State private var drag: TileDrag?
+  /// Where the tiles are in the grid.
+  @State private var frames: [String: CGRect] = [:]
+  @Namespace private var space
 
   var body: some View {
     if !items.isEmpty {
       VStack(alignment: .leading, spacing: 12) {
         Text(title).font(.title3.bold()).accessibilityAddTraits(.isHeader)
-        grid.animation(reduceMotion ? nil : .spring, value: items.map(\.id))
+        grid
       }
+      // The dragged tile stays above the other section.
+      .zIndex(drag == nil ? 0 : 1)
+      .sensoryFeedback(trigger: drag?.id) { _, new in new == nil ? nil : .impact(weight: .medium) }
+      .onDisappear { scrolling.stop() }
     }
   }
 
-  @ViewBuilder private var grid: some View {
-    if #available(iOS 27.0, *) {
-      TileGrid {
-        ForEach(items) { tile($0) }.reorderable()
+  private var grid: some View {
+    TileGrid {
+      ForEach(items) { item in
+        tile(item)
+          .opacity(drag?.item.id == item.id ? 0 : 1)
+          .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(space)) } action: { frame in
+            frames[item.id] = frame
+            if drag?.item.id == item.id { drag?.frame = frame }
+          }
+          .onDisappear { frames[item.id] = nil }
       }
-      .reorderContainer(for: TVStore.AppItem.self) { change in
-        let moved = items.filter { change.sources.contains($0.id) }
-        var others = items.filter { !change.sources.contains($0.id) }
-        if case .before(let id) = change.destination.position, let place = others.firstIndex(where: { $0.id == id }) {
-          others.insert(contentsOf: moved, at: place)
-        } else {
-          others += moved
-        }
-        items = others
-      }
-    } else {
-      TileGrid {
-        ForEach(items) { item in
-          tile(item)
-            .draggable(item.id)
-            .dropDestination(for: String.self) { ids, _ in
-              guard let from = items.firstIndex(where: { $0.id == ids.first }), let to = items.firstIndex(of: item) else { return false }
-              items.insert(items.remove(at: from), at: to)
-              return true
-            }
-        }
-      }
+    }
+    .animation(reduceMotion ? nil : .spring, value: items.map(\.id))
+    .overlay(alignment: .topLeading) { draggedTile }
+    .coordinateSpace(.named(space))
+    // It moves under a still finger as the page scrolls.
+    .onGeometryChange(for: CGPoint?.self) { [isDragging = drag != nil] in
+      isDragging ? $0.frame(in: .global).origin : nil
+    } action: { origin in
+      guard let origin else { return }
+      drag?.origin = origin
+      rearrange()
+    }
+    .gesture(HoldAndDrag(began: pickUp, moved: follow, ended: drop))
+  }
+
+  @ViewBuilder private var draggedTile: some View {
+    if let drag {
+      let frame = drag.frame
+      AppTile(item: drag.item)
+        // The tile's own fill lets what is below show through.
+        .background(Color(.systemBackground), in: .rect(cornerRadius: Metrics.corner))
+        .compositingGroup()
+        .shadow(color: .black.opacity(drag.isLifted ? 0.2 : 0), radius: 12, y: 4)
+        .frame(width: frame.width, height: frame.height)
+        .scaleEffect(drag.isLifted && !reduceMotion ? 1.06 : 1)
+        .position(drag.isDropped ? CGPoint(x: frame.midX, y: frame.midY) : drag.center)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .id(drag.id)
+        .onAppear { withAnimation(.spring(duration: 0.25)) { self.drag?.isLifted = true } }
     }
   }
 
@@ -277,6 +308,143 @@ private struct ArrangedSection: View {
   private func move(_ item: TVStore.AppItem, by step: Int) {
     guard let place = items.firstIndex(of: item), items.indices.contains(place + step) else { return }
     items.swapAt(place, place + step)
+  }
+
+  // MARK: Dragging
+
+  private func pickUp(at point: CGPoint, onScreen finger: CGPoint) {
+    guard isEnabled, let item = items.first(where: { frames[$0.id]?.contains(point) == true }), let frame = frames[item.id] else { return }
+    drag = TileDrag(item: item, frame: frame, grip: CGSize(width: point.x - frame.midX, height: point.y - frame.midY),
+                    finger: finger, origin: CGPoint(x: finger.x - point.x, y: finger.y - point.y))
+  }
+
+  private func follow(_ finger: CGPoint) {
+    guard drag?.isDropped == false else { return }
+    drag?.finger = finger
+    scrolling.follow(finger)
+    rearrange()
+  }
+
+  /// Gives the dragged tile the place it is nearest to.
+  private func rearrange() {
+    guard let drag, !drag.isDropped, let from = items.firstIndex(where: { $0.id == drag.item.id }) else { return }
+    func distance(_ item: TVStore.AppItem) -> CGFloat {
+      guard let frame = item.id == drag.item.id ? drag.frame : frames[item.id] else { return .infinity }
+      return hypot(frame.midX - drag.center.x, frame.midY - drag.center.y)
+    }
+    guard let to = items.indices.min(by: { distance(items[$0]) < distance(items[$1]) }), to != from,
+          distance(items[to]) < .infinity else { return }
+    if let place = frames[items[to].id] { self.drag?.frame = place }
+    items.insert(items.remove(at: from), at: to)
+  }
+
+  private func drop() {
+    scrolling.stop()
+    guard let id = drag?.id else { return }
+    withAnimation(reduceMotion ? nil : .spring(duration: 0.3)) {
+      drag?.isDropped = true
+      drag?.isLifted = false
+    } completion: {
+      // Another tile may have been picked up meanwhile.
+      if drag?.id == id { drag = nil }
+    }
+  }
+}
+
+/// A tile held by a finger, until it has settled in its place.
+private struct TileDrag {
+  let id = UUID()
+  let item: TVStore.AppItem
+  /// Its place in the grid, the last one known: the grid drops the tile's own
+  /// cell once the page has scrolled far from it.
+  var frame: CGRect
+  /// From the tile's center to the finger.
+  let grip: CGSize
+  /// On the screen, as is the grid's origin.
+  var finger: CGPoint
+  var origin: CGPoint
+  var isLifted = false
+  var isDropped = false
+
+  /// In the grid.
+  var center: CGPoint { CGPoint(x: finger.x - origin.x - grip.width, y: finger.y - origin.y - grip.height) }
+}
+
+/// Touch and hold, then drag. A swipe still scrolls.
+private struct HoldAndDrag: UIGestureRecognizerRepresentable {
+  let began: (_ point: CGPoint, _ onScreen: CGPoint) -> Void
+  let moved: (_ onScreen: CGPoint) -> Void
+  let ended: () -> Void
+
+  func makeUIGestureRecognizer(context: Context) -> UILongPressGestureRecognizer {
+    let recognizer = UILongPressGestureRecognizer()
+    recognizer.minimumPressDuration = 0.3
+    return recognizer
+  }
+
+  func handleUIGestureRecognizerAction(_ recognizer: UILongPressGestureRecognizer, context: Context) {
+    switch recognizer.state {
+    case .began: began(context.converter.localLocation, context.converter.location(in: .global))
+    case .changed: moved(context.converter.location(in: .global))
+    case .ended, .cancelled, .failed: ended()
+    default: break
+    }
+  }
+}
+
+/// Scrolls a page while something is dragged near its top or bottom.
+@MainActor @Observable private final class EdgeScrolling {
+  var position = ScrollPosition()
+  /// What the page shows, on the screen and clear of the bars.
+  @ObservationIgnored var visible = CGRect.zero
+  /// How far it is scrolled, and can be.
+  @ObservationIgnored var offset: CGFloat = 0
+  @ObservationIgnored var end: CGFloat = 0
+  /// Points per second.
+  @ObservationIgnored private var speed: CGFloat = 0
+  @ObservationIgnored private var task: Task<Void, Never>?
+
+  func follow(_ finger: CGPoint) {
+    let edge: CGFloat = 70, fastest: CGFloat = 700
+    let above = visible.minY + edge - finger.y, below = finger.y - (visible.maxY - edge)
+    speed = above > 0 ? -min(above / edge, 1) * fastest : below > 0 ? min(below / edge, 1) * fastest : 0
+    if speed == 0 { stop() } else if task == nil { start() }
+  }
+
+  func stop() {
+    task?.cancel()
+    task = nil
+  }
+
+  private func start() {
+    task = Task {
+      var target = offset
+      var last = ContinuousClock.now
+      while !Task.isCancelled {
+        try? await Task.sleep(for: .milliseconds(8))
+        guard !Task.isCancelled else { return }
+        let now = ContinuousClock.now
+        target = min(max(target + speed * CGFloat(last.duration(to: now) / .seconds(1)), 0), max(end, 0))
+        last = now
+        if target != offset { position.scrollTo(y: target) }
+      }
+    }
+  }
+}
+
+private extension View {
+  func edgeScrolling(_ scrolling: EdgeScrolling) -> some View {
+    @Bindable var scrolling = scrolling
+    return scrollPosition($scrolling.position)
+      .onScrollGeometryChange(for: [CGFloat].self) { page in
+        let insets = page.contentInsets
+        return [page.contentOffset.y + insets.top, page.contentSize.height + insets.top + insets.bottom - page.containerSize.height]
+      } action: { _, new in
+        scrolling.offset = new[0]
+        scrolling.end = new[1]
+      }
+      // Its frame leaves out the bars, which are safe area.
+      .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { scrolling.visible = $0 }
   }
 }
 
@@ -313,6 +481,91 @@ struct TileSection<Tile: View>: View {
   }
 }
 
+/// The apps, with those in Glasshouse Home's More apps folder behind a tile at
+/// the end, as on the TV.
+struct AppsSection: View {
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(TVStore.self) private var store
+  let apps: [TVStore.AppItem]
+  let folder: [TVStore.AppItem]
+  var running: Set<String> = []
+  let open: (TVStore.AppItem) -> Void
+  /// None where apps can't be closed.
+  var close: ((TVStore.AppItem) -> Void)?
+  @State private var isFolderOpen = false
+
+  var body: some View {
+    if !apps.isEmpty || !folder.isEmpty {
+      VStack(alignment: .leading, spacing: 12) {
+        Text("Apps").font(.title3.bold()).accessibilityAddTraits(.isHeader)
+        TileGrid {
+          ForEach(apps) { tile($0, open: open) }
+          if !folder.isEmpty { folderTile }
+        }
+        .animation(reduceMotion ? nil : .spring, value: apps.map(\.id))
+      }
+      .sheet(isPresented: $isFolderOpen) { openFolder }
+      .onChange(of: store.selectedID) { isFolderOpen = false }
+      .onChange(of: folder.isEmpty) { if folder.isEmpty { isFolderOpen = false } }
+    }
+  }
+
+  private var folderTile: some View {
+    let isOn = folder.contains(where: store.isShowing)
+    return Button { isFolderOpen = true } label: {
+      TileFace(title: Text("More Apps"), isOn: isOn) {
+        LazyVGrid(columns: [GridItem(.fixed(19), spacing: 4), GridItem(.fixed(19))], spacing: 4) {
+          ForEach(folder.prefix(4)) { AppIcon(app: $0, corner: 5, font: .caption2.bold()).frame(width: 19, height: 19) }
+        }
+        .padding(5)
+        .frame(width: 52, height: 52, alignment: .topLeading)
+        .background(.fill.tertiary, in: .rect(cornerRadius: 12))
+      }
+    }
+    .buttonStyle(PressedStyle())
+    .accessibilityLabel("More Apps")
+    .accessibilityAddTraits(isOn ? .isSelected : [])
+  }
+
+  private var openFolder: some View {
+    NavigationStack {
+      ScrollView {
+        TileGrid {
+          ForEach(folder) { app in
+            tile(app) {
+              isFolderOpen = false
+              open($0)
+            }
+          }
+        }
+        .padding(20)
+        .disabled(!store.canControl)
+      }
+      .navigationTitle("More Apps")
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) {
+          Button("Close", systemImage: "xmark") { isFolderOpen = false }
+        }
+      }
+    }
+    .presentationDetents([.medium, .large])
+  }
+
+  @ViewBuilder private func tile(_ app: TVStore.AppItem, open: @escaping (TVStore.AppItem) -> Void) -> some View {
+    let isRunning = running.contains(app.id)
+    let tile = AppTile(item: app, isRunning: isRunning) { open(app) }
+    if let close {
+      tile.contextMenu {
+        Button("Open", systemImage: "play.fill") { open(app) }
+        if isRunning { Button("Close App", systemImage: "xmark") { close(app) } }
+      }
+    } else {
+      tile
+    }
+  }
+}
+
 /// An input or app to open, outlined while it is on screen.
 struct AppTile: View {
   @Environment(TVStore.self) private var store
@@ -327,16 +580,39 @@ struct AppTile: View {
       Button(action: action) { tile(isOn) }
         .buttonStyle(PressedStyle())
         .accessibilityAddTraits(isOn ? .isSelected : [])
-        .accessibilityValue(!isOn && isRunning ? Text("In memory") : Text(verbatim: ""))
+        .accessibilityValue(item.isUnused ? Text("Nothing connected") : !isOn && isRunning ? Text("In memory") : Text(verbatim: ""))
     } else {
       tile(isOn)
     }
   }
 
   private func tile(_ isOn: Bool) -> some View {
+    TileFace(title: Text(item.title), isOn: isOn, isRunning: isRunning) { icon }
+  }
+
+  @ViewBuilder private var icon: some View {
+    if item.input == nil {
+      AppIcon(app: item)
+    } else {
+      TVImage(address: item.picture, corner: 12) {
+        Image(systemName: item.id == "tv" ? "antenna.radiowaves.left.and.right" : item.isUnused ? "cable.connector.slash" : "cable.connector")
+          .font(.title2).foregroundStyle(.tint)
+      }
+    }
+  }
+}
+
+/// What every tile looks like.
+private struct TileFace<Icon: View>: View {
+  let title: Text
+  let isOn: Bool
+  var isRunning = false
+  @ViewBuilder var icon: Icon
+
+  var body: some View {
     VStack(spacing: 8) {
       icon.frame(width: 52, height: 52)
-      Text(item.title).font(.footnote.weight(.medium)).lineLimit(2, reservesSpace: true).multilineTextAlignment(.center)
+      title.font(.footnote.weight(.medium)).lineLimit(2, reservesSpace: true).multilineTextAlignment(.center)
     }
     .frame(maxWidth: .infinity)
     .padding(.horizontal, 8).padding(.vertical, 12)
@@ -351,45 +627,18 @@ struct AppTile: View {
     }
     .contentShape(.rect(cornerRadius: Metrics.corner))
   }
-
-  @ViewBuilder private var icon: some View {
-    if item.input == nil {
-      AppIcon(app: item)
-    } else {
-      TVImage(address: item.picture, corner: 12) {
-        Image(systemName: item.id == "tv" ? "antenna.radiowaves.left.and.right" : "cable.connector")
-          .font(.title2).foregroundStyle(.tint)
-      }
-    }
-  }
 }
 
 /// An app's icon from the TV, or its initial where the TV has none.
 private struct AppIcon: View {
-  @Environment(TVStore.self) private var store
   let app: TVStore.AppItem
-  @State private var image: UIImage?
-  private static let cache = NSCache<NSString, UIImage>()
+  var corner: CGFloat = 12
+  var font = Font.title2.bold()
 
   var body: some View {
-    Group {
-      if let image {
-        Image(uiImage: image).resizable().scaledToFit().clipShape(.rect(cornerRadius: 12))
-      } else {
-        RoundedRectangle(cornerRadius: 12).fill(.tint.opacity(0.18))
-          .overlay { Text(app.title.prefix(1).uppercased()).font(.title2.bold()).foregroundStyle(.tint) }
-      }
-    }
-    .accessibilityHidden(true)
-    .task(id: app.id) {
-      guard let client = store.client, let tv = store.selectedID else { return }
-      let key = "\(tv)/\(app.id)" as NSString
-      if let known = Self.cache.object(forKey: key) {
-        image = known
-      } else if let data = await client.data("/api/apps/icon", query: ["id": app.id]), let loaded = UIImage(data: data) {
-        Self.cache.setObject(loaded, forKey: key)
-        image = loaded
-      }
+    TVImage(address: app.icon, corner: corner) {
+      RoundedRectangle(cornerRadius: corner).fill(.tint.opacity(0.18))
+        .overlay { Text(app.title.prefix(1).uppercased()).font(font).foregroundStyle(.tint) }
     }
   }
 }

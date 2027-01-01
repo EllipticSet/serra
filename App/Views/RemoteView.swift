@@ -94,7 +94,7 @@ struct RemoteView: View {
         nowShowing(.leading)
         if store.isAwake {
           TileSection("Inputs", store.inputs) { input in AppTile(item: input) { open(input) } }
-          TileSection("Apps", store.apps) { app in AppTile(item: app) { open(app) } }
+          AppsSection(apps: store.rowApps, folder: store.folderApps, open: open)
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)

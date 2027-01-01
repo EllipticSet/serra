@@ -2,7 +2,7 @@ import SwiftUI
 
 struct MoreView: View {
   @Environment(TVStore.self) private var store
-  @Environment(AppLock.self) private var lock
+  @Environment(AppUpdate.self) private var appUpdate
   /// Set from another tab to have Glasshouse Update opened here.
   @Binding var opensUpdate: Bool
   @State private var isAdding = false
@@ -12,6 +12,8 @@ struct MoreView: View {
 
   private enum Page: Hashable {
     case privacy, oledCare, screenSaver, update, channels, system, inputs, ambient
+    /// Serra's own, whatever the TV.
+    case settings
     /// One of the web dashboard's own tabs.
     case dashboard(String)
   }
@@ -108,20 +110,6 @@ struct MoreView: View {
         }
 
         Section {
-          Toggle(isOn: Binding(get: { lock.isOn }, set: { on in Task { await lock.set(on) } })) {
-            Label("Require \(lock.method.name)", systemImage: lock.method.symbol)
-          }
-        } header: {
-          Text("Security")
-        } footer: {
-          if let problem = lock.problem {
-            Text(problem).foregroundStyle(.red)
-          } else {
-            Text("Asked when Serra opens, and after more than a minute away. Your iPhone’s passcode works too. The widget works without it.")
-          }
-        }
-
-        Section {
           VStack(alignment: .leading, spacing: 6) {
             Label("Made possible by Glasshouse", systemImage: "heart.fill").font(.headline)
             Text("Serra wouldn’t exist without Glasshouse, the open source project by Rory Gallagher and its contributors that gives you back control of your LG TV. Thank you!")
@@ -140,11 +128,16 @@ struct MoreView: View {
         } footer: {
           Text("Serra is an independent app. It isn’t made by the Glasshouse project or by LG.")
         }
-
-        AboutSection()
       }
       .listStyle(.insetGrouped)
       .navigationTitle("More")
+      .toolbar {
+        ToolbarItem(placement: .primaryAction) {
+          Button("Settings", systemImage: "gearshape") { page.wrappedValue = .settings }
+            // A new version of Serra waits there.
+            .badge(appUpdate.available == nil ? 0 : 1)
+        }
+      }
     } detail: { page in
       switch page {
       case .privacy: PrivacyView()
@@ -155,6 +148,7 @@ struct MoreView: View {
       case .system: SystemView()
       case .inputs: InputsView()
       case .ambient: AmbientView()
+      case .settings: SettingsView()
       case .dashboard(let tab): DashboardView(tab: tab, title: Self.dashboard.first { $0.0 == tab }?.1 ?? "Web Dashboard")
       }
     }
