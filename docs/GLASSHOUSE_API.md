@@ -51,7 +51,18 @@ It describes Serra 1.1.1, from its own code. It isn't Glasshouse's reference: Gl
 
 A `GET` answering `"ok": false` counts as refused on the pages drawn by `TVPage` (Inputs, HDMI Signal, Channels, Remote Not Used and Screen Time Limits) and when the inputs and apps are edited or arranged. Where one of those pages isn't offered, the matching page of the web dashboard opens instead.
 
-Any field can be missing, since what Glasshouse reports varies by TV model and webOS version. Serra hides what isn't there.
+Any field can be missing, since what Glasshouse reports varies by TV model and webOS version. Serra hides most readings and controls that aren't there, but assumes a value for some:
+
+| Missing | What Serra assumes |
+| --- | --- |
+| `powerState.systemOn`, `powerState.screenOn` | The TV and its screen are on, so the power key offers **Switch Off** |
+| `allowControl`, `allowPower` in `/api/caps` | Controls and power actions are allowed |
+| `muted` | Not muted |
+| `picture.energySaving`, `sleepTimer`, the logo dimming, `adblock.mode` | `off` |
+| `oled.refresher_status` | The Pixel Refresher isn't scheduled |
+| `active` in LG's settings, `available` in the screen savers | The setting or screen saver is available |
+| `writable` for Hue Sync and PicCap | They can be changed |
+| `writable` for Remote Not Used and Screen Time Limits | They can't be changed |
 
 ### Timeouts
 
