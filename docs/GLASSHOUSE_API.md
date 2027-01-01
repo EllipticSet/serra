@@ -24,7 +24,7 @@ It describes Serra 1.1.1, from its own code. It isn't Glasshouse's reference: Gl
 
 | | |
 | --- | --- |
-| Address | `http://<TV>:8080`, or the port in the address the user types |
+| Address | `http://<TV>:<port>`. The port is the one in the address the user types, or 8080 |
 | Format | JSON in both directions, except for images |
 | Encryption | None: plain HTTP on the local network |
 | Code | `App/Services/TVClient.swift` |
@@ -33,7 +33,7 @@ It describes Serra 1.1.1, from its own code. It isn't Glasshouse's reference: Gl
 
 | Header | When | Value |
 | --- | --- | --- |
-| `X-Glasshouse-Lang` | Always | Two-letter language code, now `en`. Glasshouse translates its own labels where it has the language |
+| `X-Glasshouse-Lang` | Always, except for the [web dashboard](#web-dashboard) | Two-letter language code, now `en`. Glasshouse translates its own labels where it has the language |
 | `Authorization` | With a token | `Bearer <token>` |
 | `Cookie` | After signing in with the password | `glasshouse_signin=<key>` |
 | `Content-Type` | With a body | `application/json`, or `image/png` for a picture |
@@ -61,8 +61,10 @@ Any field can be missing, since what Glasshouse reports varies by TV model and w
 | `picture.energySaving`, `sleepTimer`, the logo dimming, `adblock.mode` | `off` |
 | `oled.refresher_status` | The Pixel Refresher isn't scheduled |
 | `active` in LG's settings, `available` in the screen savers | The setting or screen saver is available |
-| `writable` for Hue Sync and PicCap | They can be changed |
+| `min`, `max` in LG's settings | `0` and `100` |
+| `writable` for Hue Sync and PicCap, `supported` and `allowPower` for Remote Not Used | They can be changed |
 | `writable` for Remote Not Used and Screen Time Limits | They can't be changed |
+| `clockSet` | The TV's clock is set for Watch Time, but not for Screen Time Limits |
 
 ### Timeouts
 
@@ -135,7 +137,7 @@ With `"ok": true`, Serra takes the 64-character key from the `glasshouse_signin`
 
 ### `GET /api/stats`
 
-Read every 3 seconds while the app is in use, or every 5 while the TV can't be reached. Timeout: 10 seconds. The widget reads it before **Power** and **Mute**, and after a volume key if it was showing the mute.
+Read every 3 seconds while the app is in use, or every 5 while the TV can't be reached or is locked. Timeout: 10 seconds, or 6 in the automatic search and 8 in the widget. The widget reads it before **Power** and **Mute**, and after a volume key if it was showing the mute.
 
 | Fields | Use |
 | --- | --- |
@@ -248,7 +250,7 @@ Most commands go to `POST /api/control`, as an action and its value. An action t
 | --- | --- | --- |
 | `privacyAllOff` | None | Turns off everything listed in Privacy. Timeout: 90 seconds |
 | `setAdBlock` | `off`, `ads`, `full` | Blocks no servers, ads and tracking, or all of LG's. Timeout: 30 seconds |
-| Named by `/api/privacy` | Given with it | Turns off one thing listed in [Privacy](#privacy). Timeout: 30 seconds |
+| Named by `/api/privacy` | Given with it | Turns off one thing listed in [Privacy](#privacy) with an `action`. Timeout: 30 seconds |
 | `setHistoryEnabled` | `true`, `false` | Keeps watch time |
 | `updateCheck` | `true` | Has the TV ask GitHub for Glasshouse's latest release. Timeout: 40 seconds |
 | `updateAutoCheck` | `true`, `false` | Has the TV check by itself. Timeout: 40 seconds |
@@ -333,7 +335,7 @@ What each HDMI port receives. Read every 5 seconds while its page is open. Timeo
 
 ## Touchpad
 
-`/api/pointer` takes the finger's movement (`App/Services/PointerLink.swift`). With `pointerTransport` set to `websocket`, Serra sends it as text messages to `ws://<TV>:8080/api/pointer`, with the same headers as its other requests, at most about every 16 milliseconds. Otherwise it sends the same JSON by `POST`, at most about every 60 milliseconds.
+`/api/pointer` takes the finger's movement (`App/Services/PointerLink.swift`). With `pointerTransport` set to `websocket`, Serra sends it as text messages to `ws://<TV>:<port>/api/pointer`, with the same headers as its other requests, at most about every 16 milliseconds. Otherwise it sends the same JSON by `POST`, at most about every 60 milliseconds.
 
 ```json
 { "move": [{ "dx": 12, "dy": -4 }] }
@@ -389,8 +391,8 @@ Changes go through the `lgSetting` [command](#picture-and-sound):
 
 Each item has a `label` and says how to turn itself off:
 
-- with `service`, Serra sends `POST /api/services/toggle` with `{ "id": "<service>", "disabled": true }`;
-- with `action` and `value`, it sends them to `/api/control` as they are.
+- with `service`, Serra sends `POST /api/services/toggle` with `{ "id": "<service>", "disabled": true }`, and waits the usual 15 seconds;
+- with `action` and `value`, it sends them to `/api/control` as they are, and waits 30 seconds.
 
 ### Screen saver
 
@@ -523,8 +525,10 @@ Checking and installing are [commands](#privacy-history-and-updates).
 What Serra doesn't draw itself opens in Glasshouse's own pages, inside the app (`App/Views/DashboardView.swift`):
 
 ```
-http://<TV>:8080/?k=<token>&lang=en&tab=<tab>
+http://<TV>:<port>/?k=<token>&lang=en&tab=<tab>
 ```
+
+`<port>` is the TV's own, 8080 unless its address has another. The page has 20 seconds to load, and its request carries neither `X-Glasshouse-Lang` nor `Authorization`: the language and token are in the address.
 
 `k` is there only with a token. After a sign-in with the password, the page gets the `glasshouse_signin` cookie instead.
 
