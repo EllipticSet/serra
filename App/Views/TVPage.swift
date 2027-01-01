@@ -88,32 +88,36 @@ struct TVImage<Fallback: View>: View {
   var iconStyle = AnyShapeStyle(.tint)
   @ViewBuilder var fallback: Fallback
   @State private var image: UIImage?
+  /// Whether the iPhone doesn't have it, so that the fallback doesn't flash
+  /// before one that does.
+  @State private var isMissing = false
+
+  private var known: UIImage? {
+    guard let address, let tv = store.selectedID else { return nil }
+    return TVPictures.known(address, of: tv)
+  }
 
   var body: some View {
     Group {
-      if let image, address != nil {
+      // Those in memory first, so that a tile picked up has its picture at once.
+      if address != nil, let image = known ?? image {
         Image(uiImage: image).resizable().scaledToFit().clipShape(.rect(cornerRadius: corner)).foregroundStyle(iconStyle)
       } else {
-        fallback
+        fallback.opacity(address == nil || isMissing ? 1 : 0)
       }
     }
     .accessibilityHidden(true)
     .task(id: address) {
-      image = nil
-      guard let address, let client = store.client, let tv = store.selectedID else { return }
-      let key = "\(tv)\(address)" as NSString
-      if let known = TVImageCache.images.object(forKey: key) {
-        image = known
-      } else if let data = await client.image(at: address), let loaded = UIImage(data: data).map(IconPicture.tintable), !Task.isCancelled {
-        TVImageCache.images.setObject(loaded, forKey: key)
-        image = loaded
-      }
+      image = known
+      isMissing = false
+      guard image == nil, let address, let client = store.client, let tv = store.selectedID else { return }
+      let saved = await TVPictures.saved(address, of: tv)
+      guard !Task.isCancelled else { return }
+      image = saved?.image
+      isMissing = saved == nil
+      if saved?.isFresh != true, let loaded = await TVPictures.load(address, of: tv, from: client), !Task.isCancelled { image = loaded }
     }
   }
-}
-
-private enum TVImageCache {
-  static let images = NSCache<NSString, UIImage>()
 }
 
 /// The icons of Serra's gallery, as the TV keeps them: pictures in one green,

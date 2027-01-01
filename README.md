@@ -219,7 +219,7 @@ Serra was developed with AI, through [Bitrig](https://bitrig.com), under the str
 
 ## Privacy
 
-Serra doesn't collect any data and talks only to your TV. The one exception is optional: with **More → Check for Updates** on, or when you choose **Check Now**, it asks GitHub for its own latest release. Tokens and sign-in keys stay in the iPhone's keychain, and neither the dashboard's password nor the PIN of locked channels is saved.
+Serra doesn't collect any data and talks only to your TV. The one exception is optional: with **More → Settings → Check for Updates** on, or when you choose **Check Now**, it asks GitHub for its own latest release. Tokens and sign-in keys stay in the iPhone's keychain, and neither the dashboard's password nor the PIN of locked channels is saved.
 
 The connection to Glasshouse is plain HTTP, as with its web dashboard, so use Serra on a network you trust. When you check for a Glasshouse update, it's the TV that contacts GitHub.
 

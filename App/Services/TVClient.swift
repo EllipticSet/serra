@@ -89,12 +89,6 @@ struct TVClient: Sendable {
     try await post("/api/control", ["action": .string(action), "value": value], timeout: timeout)
   }
 
-  func data(_ path: String, query: [String: String] = [:]) async -> Data? {
-    guard demo == nil, let url = url(path, query: query),
-          let (data, response) = try? await perform(request(url)), response.statusCode == 200 else { return nil }
-    return data
-  }
-
   /// An image at an address the TV gave, such as `/api/iptv/logo?pl=…`.
   func image(at address: String) async -> Data? {
     if let demo { return await demo.image(at: address) }
