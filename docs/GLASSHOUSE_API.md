@@ -2,7 +2,7 @@
 
 Serra controls the TV through the HTTP API of [Glasshouse](https://github.com/rorygallagher2024/glasshouse). This page lists every request the app makes to it, what it sends and which fields it reads.
 
-It describes Serra 1.2.0, from its own code. It isn't Glasshouse's reference: Glasshouse offers more than this, and its API can change between versions. For the rest, see the [Glasshouse documentation](https://rorygallagher2024.github.io/glasshouse/).
+It describes Serra 1.3.0, from its own code. It isn't Glasshouse's reference: Glasshouse offers more than this, and its API can change between versions. For the rest, see the [Glasshouse documentation](https://rorygallagher2024.github.io/glasshouse/).
 
 - [Connection](#connection)
 - [Summary](#summary)
@@ -357,6 +357,8 @@ Movement and scrolling can travel in the same message.
 - `GET /api/picture`: the picture settings.
 - `GET /api/lgsettings?section=<names>`: the others, with the sections separated by commas. Serra asks for `sound,equaliser`, `game`, `hdmi`, `devices`, `timers`, `subtitles,accessibility` and `pointer`.
 
+Adjust reads `/api/picture` and the `sound` section too, for the settings it shows itself: `contrast`, `brightness`, `color`, `truMotionMode`, `soundMode`, `autoVolume` and `supportATMOS`.
+
 Both wait 15 seconds and answer with `rows[]`, from which Serra draws the page:
 
 | Field | Use |
@@ -510,7 +512,7 @@ Answers with a `token` for `/api/iptv/play`. `error` can be `wrong`, `wait` (too
 
 ## Glasshouse updates
 
-`GET /api/update` tells what the TV already knows, without having it ask GitHub. Serra reads it when it connects, every 30 minutes, when the version of Glasshouse changes and when Glasshouse Update opens. If it fails, Serra tries again after a minute.
+`GET /api/update` tells what the TV already knows, without having it ask GitHub. Serra reads it when it connects, every 10 minutes, when the version of Glasshouse changes and when Glasshouse Update opens. If it fails, Serra tries again after a minute. After reading it, if `autoCheck` is on and an hour has passed since the last time, Serra also sends `updateCheck`, so a new version shows sooner than with the TV’s own daily check.
 
 | Field | Use |
 | --- | --- |
@@ -518,6 +520,9 @@ Answers with a `token` for `/api/iptv/play`. `error` can be `wrong`, `wait` (too
 | `available` | Whether there is an update |
 | `notes` | What's new |
 | `autoCheck` | Whether the TV checks by itself |
+| `state` | `checking`, `downloading` or `installing` while the TV is at work; `installed` once the new version is in place and the restart is next. Otherwise `idle`, `available`, `current`, `offline` or `error` |
+
+While an update is installed, Serra reads it every second for its `state`, then, once the `update` command has answered, every 1.5 seconds until `installed` is the new version. If that answer is lost, a `state` of `installed` counts as one. The `update` command answers with `updated` (`false` if there was nothing newer) and `latest`. Glasshouse doesn't tell a percentage, so the bar is an estimate within each step.
 
 Checking and installing are [commands](#privacy-history-and-updates).
 

@@ -57,10 +57,11 @@ actor DemoTV {
   /// One release behind, to show how an update looks.
   private var version = "0.202.0"
   private let latest = "0.203.0"
+  private var updateState = "available"
   private var autoCheck = true
   private var keepsHistory = true
   private var update: JSON {
-    ["ok": true, "installed": .string(version), "latest": .string(latest), "available": .bool(version != latest), "autoCheck": .bool(autoCheck),
+    ["ok": true, "state": .string(updateState), "installed": .string(version), "latest": .string(latest), "available": .bool(version != latest), "autoCheck": .bool(autoCheck),
      "notes": .string(String(localized: "A pretend update, to see how one is installed."))]
   }
 
@@ -97,7 +98,7 @@ actor DemoTV {
     ["id": "color", "section": "picture", "group": "colour", "type": "number", "title": "Colour depth", "desc": "How strong the colours are.", "value": 55, "min": 0, "max": 100],
     ["id": "tint", "section": "picture", "group": "colour", "type": "number", "track": "tint", "title": "Tint", "desc": "Balance between red and green.", "value": 0, "min": -50, "max": 50],
     ["id": "sharpness", "section": "picture", "group": "clarity", "type": "number", "title": "Sharpness", "desc": "How crisp edges look.", "value": 10, "min": 0, "max": 50],
-    ["id": "motion", "section": "picture", "group": "motion", "type": "choice", "title": "TruMotion", "desc": "Smooths movement.", "value": "off", "choices": [["value": "off", "label": "Off"], ["value": "cinema", "label": "Cinematic"], ["value": "smooth", "label": "Smooth"]]],
+    ["id": "truMotionMode", "section": "picture", "group": "motion", "type": "choice", "title": "TruMotion", "desc": "Smooths movement.", "value": "off", "choices": [["value": "off", "label": "Off"], ["value": "cinema", "label": "Cinematic"], ["value": "smooth", "label": "Smooth"]]],
     ["id": "soundMode", "section": "sound", "type": "choice", "title": "Sound mode", "desc": "The TV speakers’ sound.", "value": "standard", "choices": [["value": "standard", "label": "Standard"], ["value": "movie", "label": "Cinema"], ["value": "music", "label": "Music"]]],
     ["id": "autoVolume", "section": "sound", "type": "switch", "title": "Auto volume", "desc": "Evens out loud and quiet channels.", "on": false],
     ["id": "audioBalance", "section": "sound", "type": "number", "title": "Balance", "desc": "Between the left and right speakers.", "value": 0, "min": -50, "max": 50],
@@ -163,6 +164,9 @@ actor DemoTV {
   ]
   private var playing: String?
   private var pinToken: String?
+  /// The digits of a channel number, and when the last came.
+  private var typed = ""
+  private var typedAt = Date.distantPast
 
   func get(_ path: String, query: [String: String]) -> JSON {
     switch path {
@@ -291,8 +295,22 @@ actor DemoTV {
       autoCheck = value.isTrue
       return update
     case "update":
-      version = latest
-      stats["tvwebVersion"] = .string(version)
+      // As the TV does it, with the restart after the answer.
+      updateState = "downloading"
+      try? await Task.sleep(for: .seconds(3))
+      updateState = "installing"
+      try? await Task.sleep(for: .seconds(2))
+      updateState = "installed"
+      Task {
+        try? await Task.sleep(for: .seconds(4))
+        finishUpdate()
+      }
+      return ["ok": true, "updated": true, "latest": .string(latest)]
+    case "rcu":
+      guard let digit = value.string, Int(digit) != nil, stats["app_id"] == "com.webos.app.livetv" else { break }
+      typed = typedAt.timeIntervalSinceNow > -2 ? typed + digit : digit
+      typedAt = .now
+      if let channel = channels.first(where: { !$0["tuner"].isNull && $0["number"].string == typed }) { stats["display_title"] = channel["name"] }
     case "volume": stats["volume"] = value
     case "volumeStep": stats["volume"] = .number(min(100, max(0, (stats["volume"].double ?? 0) + (value.double ?? 0))))
     case "mute": stats["muted"] = value
@@ -333,6 +351,12 @@ actor DemoTV {
     default: break
     }
     return ["ok": true]
+  }
+
+  private func finishUpdate() {
+    version = latest
+    updateState = "current"
+    stats["tvwebVersion"] = .string(version)
   }
 
   /// An evening's changes, by hours ago.

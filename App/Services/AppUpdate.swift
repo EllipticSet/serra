@@ -45,6 +45,7 @@ final class AppUpdate {
   /// Also in Info.plist, among the tasks iOS may run.
   static let task = "org.bg.serra.app-update"
   private static let notice = "appUpdate"
+  private static let permissions: UNAuthorizationOptions = [.alert, .sound, .badge]
   private static let latest = URL(string: "https://api.github.com/repos/EllipticSet/serra/releases/latest")!
   private static let interval: TimeInterval = 24 * 60 * 60
 
@@ -59,6 +60,8 @@ final class AppUpdate {
   /// Whether iOS keeps Serra from showing notifications.
   private(set) var isSilenced = false
   private var release: Release?
+  /// Whether Glasshouse has an update too, as last heard from the TV.
+  private var glasshouseWaits: Bool
 
   private let defaults = UserDefaults.standard
   private let taps = NoticeTaps()
@@ -66,6 +69,7 @@ final class AppUpdate {
   init() {
     isOn = defaults.bool(forKey: "appUpdateCheck")
     lastCheck = defaults.object(forKey: "appUpdateLastCheck") as? Date
+    glasshouseWaits = defaults.bool(forKey: "glasshouseUpdateWaits")
     release = defaults.data(forKey: "appUpdateRelease").flatMap { try? JSONDecoder().decode(Release.self, from: $0) }
     // Set now, so a tap that opens the app isn't missed.
     UNUserNotificationCenter.current().delegate = taps
@@ -76,20 +80,35 @@ final class AppUpdate {
     release.flatMap { $0.isNewer(than: Self.version, build: Self.build) ? $0 : nil }
   }
 
+  func glasshouseUpdate(waits: Bool) async {
+    glasshouseWaits = waits
+    defaults.set(waits, forKey: "glasshouseUpdateWaits")
+    await showBadge()
+  }
+
+  /// The updates waiting, on the app's icon. Shown only with permission, and
+  /// while Serra checks for updates.
+  private func showBadge() async {
+    let count = isOn ? (available == nil ? 0 : 1) + (glasshouseWaits ? 1 : 0) : 0
+    try? await UNUserNotificationCenter.current().setBadgeCount(count)
+  }
+
   func set(_ on: Bool) async {
     guard on != isOn else { return }
     isOn = on
     defaults.set(on, forKey: "appUpdateCheck")
     let center = UNUserNotificationCenter.current()
     if on {
-      _ = try? await center.requestAuthorization(options: [.alert, .sound])
+      _ = try? await center.requestAuthorization(options: Self.permissions)
       await readPermission()
+      await showBadge()
       // Switched off again while iOS was asking.
       if isOn { await check() }
     } else {
       BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: Self.task)
       center.removeDeliveredNotifications(withIdentifiers: [Self.notice])
       defaults.removeObject(forKey: "appUpdateAnnounced")
+      await showBadge()
     }
   }
 
@@ -97,6 +116,12 @@ final class AppUpdate {
     switch phase {
     case .active:
       await readPermission()
+      if isOn, !isSilenced {
+        // Adds the badge to a permission given before there was one, without asking again.
+        _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: Self.permissions)
+      }
+      // An update may have been installed since.
+      await showBadge()
       await checkIfDue()
     case .background:
       schedule()
@@ -121,6 +146,7 @@ final class AppUpdate {
       lastCheck = .now
       defaults.set(lastCheck, forKey: "appUpdateLastCheck")
       defaults.set(release.flatMap { try? JSONEncoder().encode($0) }, forKey: "appUpdateRelease")
+      await showBadge()
       await announce()
     } catch {
       problem = String(localized: "Couldn’t ask GitHub. Try again later.")

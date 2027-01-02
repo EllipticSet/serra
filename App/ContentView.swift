@@ -59,6 +59,18 @@ struct ContentView: View {
     }
     .onChange(of: scenePhase) { _, phase in lock.phaseChanged(to: phase) }
     .onChange(of: scenePhase, initial: true) { _, phase in Task { await update.phaseChanged(to: phase) } }
+    .onChange(of: store.hasUpdateWaiting, initial: true) { _, waits in
+      if let waits { Task { await update.glasshouseUpdate(waits: waits) } }
+    }
+    // Here rather than on its page, which may no longer be the one open.
+    .sensoryFeedback(trigger: store.install?.step) { _, step in
+      switch step {
+      case .downloading: .impact(weight: .light)
+      case .done: .success
+      default: nil
+      }
+    }
+    .sensoryFeedback(trigger: store.failure) { _, failure in failure == nil ? nil : .error }
     .alert("The TV didn’t do that", isPresented: Binding(get: { store.failure != nil }, set: { if !$0 { store.failure = nil } })) {
       Button("OK", role: .cancel) {}
     } message: {

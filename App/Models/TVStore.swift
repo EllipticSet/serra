@@ -28,16 +28,23 @@ final class TVStore {
   private(set) var caps = JSON.null
   /// What the TV knows of Glasshouse's releases.
   private(set) var update = JSON.null
+  /// The update being installed, if any.
+  private(set) var install: GlasshouseInstall?
+  private var installing: Task<Void, Never>?
   private(set) var apps: [AppItem] = []
   private(set) var inputs: [AppItem] = []
   private(set) var client: TVClient?
   private(set) var pointer: PointerLink?
+  /// Goes up after each change to LG's settings, for the pages that show them to read them again.
+  private(set) var settingsRevision = 0
   /// The last command the TV refused, shown as an alert.
   var failure: String?
 
   /// Values just set here, shown until the TV reports them: it answers a few
   /// seconds late, and a control would otherwise jump back.
   private var held: [String: (value: JSON, until: Date)] = [:]
+  /// A channel number being sent, digit by digit.
+  private var typing: Task<Void, Never>?
   /// When to read `update` again, and the version the TV ran at the last read.
   private var updateRead: (next: Date, version: String?)?
   /// Whether the TV has named its inputs, even if they are all hidden.
@@ -165,6 +172,9 @@ final class TVStore {
     caps = .null
     update = .null
     updateRead = nil
+    installing?.cancel()
+    installing = nil
+    install = nil
     apps = []
     inputs = []
     canArrange = false
@@ -307,8 +317,13 @@ final class TVStore {
   /// The version waiting to be installed.
   var availableUpdate: String? { isOnline && update["available"].isTrue ? update["latest"].string : nil }
 
-  /// The TV looks for releases about once a day. A new version running means
-  /// one was just installed.
+  /// Whether a real TV's update waits, or nil until the TV has told.
+  var hasUpdateWaiting: Bool? {
+    guard let selected, !selected.isDemo else { return false }
+    return isOnline && !update.isNull ? availableUpdate != nil : nil
+  }
+
+  /// A new version running means one was just installed.
   private var isUpdateStale: Bool {
     guard let updateRead else { return true }
     return updateRead.next < .now || updateRead.version != stats["tvwebVersion"].string
@@ -321,8 +336,21 @@ final class TVStore {
     // Sooner if this fails, but not at every refresh: the TV may not offer it.
     updateRead = (.now + 60, version)
     guard let answer = try? await client.get("/api/update"), isCurrent(client, id) else { return }
-    updateRead = (.now + 1800, version)
+    updateRead = (.now + 600, version)
     update = answer
+    askForUpdateIfDue()
+  }
+
+  /// By itself the TV asks GitHub about once a day. While Serra is open it
+  /// asks every hour, unless its automatic check is off.
+  private func askForUpdateIfDue() {
+    guard let id = selectedID?.uuidString, canControl, update["autoCheck"].isTrue else { return }
+    var asked = defaults.dictionary(forKey: "updateAsked") as? [String: Date] ?? [:]
+    if let last = asked[id], abs(last.timeIntervalSinceNow) < 3600 { return }
+    asked[id] = .now
+    defaults.set(asked.filter { entry in tvs.contains { $0.id.uuidString == entry.key } }, forKey: "updateAsked")
+    // Apart from the readings, which GitHub's answer would hold up.
+    Task { try? await checkForUpdate() }
   }
 
   /// Has the TV ask GitHub for the latest release.
@@ -338,11 +366,30 @@ final class TVStore {
     if isCurrent(client, id) { update = answer }
   }
 
-  func installUpdate() async throws {
-    guard let client, let id = selectedID else { return }
-    try await client.control("update", timeout: 180)
-    // Read again once the new version answers.
-    if isCurrent(client, id) { update = .null }
+  /// Goes on whichever page is open, until the new version answers.
+  func installUpdate() {
+    guard install == nil, let client, let latest = update["latest"].string else { return }
+    let install = GlasshouseInstall(client: client, version: latest, from: update["installed"].string ?? caps["version"].string)
+    self.install = install
+    installing = Task {
+      do {
+        let outcome = try await install.run()
+        guard !Task.isCancelled else { return }
+        if case .failed(let reason) = outcome { failure = reason }
+        if case .installed = outcome {
+          await refresh()
+          // Long enough to see the bar full.
+          try await Task.sleep(for: .seconds(2))
+        }
+      } catch is CancellationError {
+      } catch {
+        if !Task.isCancelled { failure = error.localizedDescription }
+      }
+      // Another TV's page, or a later install, isn't this one's to change.
+      guard self.install === install else { return }
+      await loadUpdate()
+      if self.install === install { self.install = nil }
+    }
   }
 
   private func isCurrent(_ asked: TVClient, _ id: UUID) -> Bool {
@@ -357,6 +404,8 @@ final class TVStore {
   func send(_ action: String, _ value: JSON = nil, hold: String? = nil, holding: JSON? = nil, quiet: Bool = false,
             timeout: TimeInterval = 15) async -> Bool {
     guard let client else { return false }
+    // Even if refused, since the control has already moved.
+    defer { if action == "lgSetting" || action == "pictureReset" { settingsRevision += 1 } }
     let shown = holding ?? value, isSlow = timeout > 15
     if let hold { held[hold] = (shown, .now + (isSlow ? timeout : 6)) }
     do {
@@ -396,6 +445,19 @@ final class TVStore {
   }
 
   func key(_ name: String) { run("rcu", .string(name), quiet: true) }
+
+  /// Presses the digits one after the other, stopping if one fails or another TV is chosen.
+  func type(channel: String) {
+    let id = selectedID
+    typing?.cancel()
+    typing = Task {
+      for digit in channel {
+        guard !Task.isCancelled, id == selectedID, await send("rcu", .string(String(digit))) else { return }
+        // Apart enough for the TV to tell two equal digits.
+        try? await Task.sleep(for: .milliseconds(150))
+      }
+    }
+  }
 
   func reading(_ name: String, _ reported: JSON) -> JSON {
     if let hold = held[name], hold.until > .now { return hold.value }

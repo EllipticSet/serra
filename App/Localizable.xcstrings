@@ -119,10 +119,13 @@
     "All OLED Settings" : {
 
     },
+    "All Picture Settings" : {
+
+    },
     "All Privacy Settings" : {
 
     },
-    "All Settings" : {
+    "All Sound Settings" : {
 
     },
     "All System Settings" : {
@@ -254,6 +257,9 @@
     "Channel Name or Number" : {
 
     },
+    "Channel Number" : {
+
+    },
     "Channel Up" : {
 
     },
@@ -377,6 +383,9 @@
     "Download" : {
 
     },
+    "Downloading %@…" : {
+
+    },
     "Drag to move, tap to click" : {
 
     },
@@ -452,6 +461,9 @@
     "From" : {
 
     },
+    "From 0 to 100." : {
+
+    },
     "From Glasshouse Bar" : {
 
     },
@@ -479,10 +491,16 @@
     "Glasshouse %@" : {
 
     },
+    "Glasshouse %@ · Serra %@" : {
+
+    },
     "Glasshouse can count how long each app and input is on screen. The record covers everyone who uses the TV, and stays on it for about a year." : {
 
     },
     "Glasshouse Guide" : {
+
+    },
+    "Glasshouse hasn’t come back. Its guide tells how to go back to the previous version." : {
 
     },
     "Glasshouse on GitHub" : {
@@ -500,7 +518,13 @@
     "Glasshouse uses this name too. Leave it empty to go back to %@." : {
 
     },
+    "Go" : {
+
+    },
     "Go to Home" : {
+
+    },
+    "Goes to a channel by its number" : {
 
     },
     "Green" : {
@@ -587,7 +611,7 @@
     "Installed" : {
 
     },
-    "Installed. Glasshouse is restarting." : {
+    "Installing %@…" : {
 
     },
     "Intensity" : {
@@ -731,6 +755,9 @@
     "More Keys" : {
 
     },
+    "More Settings" : {
+
+    },
     "Motion" : {
 
     },
@@ -819,6 +846,9 @@
 
     },
     "Now showing %@." : {
+
+    },
+    "Number" : {
 
     },
     "Off" : {
@@ -971,6 +1001,9 @@
     "Refresh Rate" : {
 
     },
+    "Release on GitHub" : {
+
+    },
     "Reload" : {
 
     },
@@ -1020,6 +1053,9 @@
 
     },
     "Restart TV…" : {
+
+    },
+    "Restarting Glasshouse…" : {
 
     },
     "Rewind" : {
@@ -1100,6 +1136,9 @@
     "Series" : {
 
     },
+    "Serra %@" : {
+
+    },
     "Serra %@ is available" : {
 
     },
@@ -1135,10 +1174,16 @@
         }
       }
     },
+    "Set" : {
+
+    },
     "Set a passcode on this iPhone first, in Settings." : {
 
     },
     "Set Up" : {
+
+    },
+    "Sets an exact volume" : {
 
     },
     "Settings" : {
@@ -1255,6 +1300,9 @@
     "System" : {
 
     },
+    "Taking longer than usual: it can take up to two minutes." : {
+
+    },
     "Tap to see what’s new and download it." : {
 
     },
@@ -1321,7 +1369,7 @@
     "The TV is going through its sources." : {
 
     },
-    "The TV looks for new versions by itself, and Serra tells you when there’s one." : {
+    "The TV looks for new versions by itself, every hour while Serra is open, and Serra tells you when there’s one." : {
 
     },
     "The TV no longer has this channel." : {
@@ -1337,6 +1385,9 @@
 
     },
     "The TV’s clock isn’t set yet. The time since it started is added once it is." : {
+
+    },
+    "The update didn’t finish. The TV still has Glasshouse %@." : {
 
     },
     "Then" : {
@@ -1462,6 +1513,9 @@
     "Type on TV" : {
 
     },
+    "Typed on the TV, as with the number keys of its remote." : {
+
+    },
     "Unlock" : {
 
     },
@@ -1478,6 +1532,12 @@
 
     },
     "Update Available" : {
+
+    },
+    "Updated to %@" : {
+
+    },
+    "Updates Available" : {
 
     },
     "Upload" : {
