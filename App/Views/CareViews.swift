@@ -238,54 +238,73 @@ struct UpdateView: View {
       Section {
         LabeledContent("Installed", value: update["installed"].string ?? store.caps["version"].string ?? "–")
         if let latest = update["latest"].string { LabeledContent("Latest", value: latest) }
-        if update["available"].isTrue {
+        if let install = store.install {
+          InstallProgress(install: install)
+        } else if update["available"].isTrue {
           Button("Install Update…") { isInstalling = true }
             .alert("Install the update?", isPresented: $isInstalling) {
-              Button("Install") { install() }
+              Button("Install") {
+                note = nil
+                store.installUpdate()
+              }
               Button("Cancel", role: .cancel) {}
             } message: {
               Text("Glasshouse restarts and is away for a moment. The TV stays on.")
             }
+            .disabled(isLocked)
         }
-        Button { check() } label: {
-          HStack {
-            Text("Check for Updates")
-            if isBusy { Spacer(); ProgressView() }
+        if store.install == nil {
+          Button { check() } label: {
+            HStack {
+              Text("Check for Updates")
+              if isBusy { Spacer(); ProgressView() }
+            }
           }
+          .disabled(isLocked)
         }
       } footer: {
-        if let note { Text(note) } else { Text("The TV asks GitHub for the latest version.") }
+        if let install = store.install {
+          switch install.delay {
+          case nil: Text("Glasshouse restarts and is away for a moment. The TV stays on.")
+          case .slow: Text("Taking longer than usual: it can take up to two minutes.")
+          case .missing: Text("Glasshouse hasn’t come back. Its guide tells how to go back to the previous version.")
+          }
+        } else if let note { Text(note) } else { Text("The TV asks GitHub for the latest version.") }
       }
       if !update["autoCheck"].isNull {
         Section {
           Toggle("Check Automatically", isOn: Binding(get: { store.update["autoCheck"].isTrue }, set: { on in
             run { try await store.checkAutomatically(on) }
           }))
+          .disabled(isLocked)
         } footer: {
-          Text("The TV looks for new versions by itself, and Serra tells you when there’s one.")
+          Text("The TV looks for new versions by itself, every hour while Serra is open, and Serra tells you when there’s one.")
         }
       }
-      if let notes = update["notes"].string, update["available"].isTrue {
-        Section("What’s New") { Text(notes).font(.callout) }
+      if update["available"].isTrue, update["notes"].string != nil || release != nil {
+        Section("What’s New") {
+          if let notes = update["notes"].string { Text(notes).font(.callout) }
+          if let release { Link("Release on GitHub", destination: release) }
+        }
       }
     }
-    .disabled(isBusy || !store.canControl)
     .navigationTitle("Glasshouse Update")
     .navigationBarTitleDisplayMode(.inline)
     .task { await store.loadUpdate() }
+  }
+
+  private var isLocked: Bool { isBusy || store.install != nil || !store.canControl }
+
+  /// The page of the latest release, which Glasshouse tags as `v0.205.1`.
+  private var release: URL? {
+    guard let latest = store.update["latest"].string, latest.wholeMatch(of: /\d+(\.\d+)*/) != nil else { return nil }
+    return URL(string: "https://github.com/rorygallagher2024/glasshouse/releases/tag/v\(latest)")
   }
 
   private func check() {
     run {
       try await store.checkForUpdate()
       if !store.update["available"].isTrue { note = String(localized: "You have the latest version.") }
-    }
-  }
-
-  private func install() {
-    run {
-      try await store.installUpdate()
-      note = String(localized: "Installed. Glasshouse is restarting.")
     }
   }
 
@@ -299,44 +318,103 @@ struct UpdateView: View {
   }
 }
 
+private struct InstallProgress: View {
+  let install: GlasshouseInstall
+
+  var body: some View {
+    TimelineView(.periodic(from: .now, by: 0.25)) { time in
+      ProgressView(value: install.progress(at: time.date)) {
+        Text(title)
+      }
+      .animation(.linear(duration: 0.25), value: time.date)
+    }
+    .padding(.vertical, 4)
+  }
+
+  private var title: LocalizedStringKey {
+    switch install.step {
+    case .downloading: "Downloading \(install.version)…"
+    case .installing: "Installing \(install.version)…"
+    case .restarting: "Restarting Glasshouse…"
+    case .done: "Updated to \(install.version)"
+    }
+  }
+}
+
 extension EnvironmentValues {
   /// Set to go to Glasshouse Update, in More.
   @Entry var opensUpdate = Binding.constant(false)
 }
 
-/// Tells of a new Glasshouse version until it is installed or put away.
+/// Tells of new versions of Glasshouse and Serra until they are installed or put away.
 struct UpdateNotice: View {
   @Environment(TVStore.self) private var store
+  @Environment(AppUpdate.self) private var appUpdate
+  @Environment(\.opensUpdate) private var opensUpdate
+  @Environment(\.openURL) private var openURL
   /// The TV and version put away, so the next one shows again.
   @AppStorage("hiddenUpdate") private var hidden = ""
-  @Environment(\.opensUpdate) private var opensUpdate
+  @AppStorage("hiddenAppUpdate") private var hiddenApp = ""
+
+  private var glasshouse: String? {
+    guard let version = store.availableUpdate, hidden != key(version) else { return nil }
+    return version
+  }
+
+  private var serra: AppUpdate.Release? {
+    appUpdate.available.flatMap { $0.name == hiddenApp ? nil : $0 }
+  }
+
+  private func key(_ version: String) -> String { "\(store.selectedID?.uuidString ?? "") \(version)" }
 
   var body: some View {
-    if let version = store.availableUpdate, let id = store.selectedID, hidden != "\(id) \(version)" {
+    let glasshouse = glasshouse, serra = serra
+    if glasshouse != nil || serra != nil {
       HStack(spacing: 0) {
-        Button { opensUpdate.wrappedValue = true } label: {
-          HStack(spacing: 12) {
-            Image(systemName: "arrow.down.circle.fill").font(.title2).foregroundStyle(.tint)
-              .accessibilityHidden(true)
-            VStack(alignment: .leading) {
-              Text("Update Available").font(.subheadline.weight(.semibold))
-              Text("Glasshouse \(version)").font(.footnote).foregroundStyle(.secondary)
+        Group {
+          if let glasshouse, let serra {
+            Menu {
+              Button("Glasshouse \(glasshouse)", systemImage: "tv") { opensUpdate.wrappedValue = true }
+              Button("Serra \(serra.version)", systemImage: "iphone") { openURL(serra.page) }
+            } label: {
+              label("Updates Available", Text("Glasshouse \(glasshouse) · Serra \(serra.version)"))
             }
-            Spacer(minLength: 0)
+          } else if let glasshouse {
+            Button { opensUpdate.wrappedValue = true } label: { label("Update Available", Text("Glasshouse \(glasshouse)")) }
+          } else if let serra {
+            Button { openURL(serra.page) } label: { label("Update Available", Text("Serra \(serra.version)")) }
           }
-          .padding(.leading, 14).padding(.vertical, 8)
-          .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
-        Button("Hide", systemImage: "xmark") { withAnimation(.spring) { hidden = "\(id) \(version)" } }
-          .labelStyle(.iconOnly)
-          .font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
-          .frame(minWidth: 44, minHeight: 44)
-          .contentShape(.rect)
-          .buttonStyle(.plain)
+        Button("Hide", systemImage: "xmark") {
+          withAnimation(.spring) {
+            if let glasshouse { hidden = key(glasshouse) }
+            if let serra { hiddenApp = serra.name }
+          }
+        }
+        .labelStyle(.iconOnly)
+        .font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+        .frame(minWidth: 44, minHeight: 44)
+        .contentShape(.rect)
+        .buttonStyle(.plain)
       }
       .background(.tint.opacity(0.12), in: .rect(cornerRadius: Metrics.corner))
     }
+  }
+
+  private func label(_ title: LocalizedStringKey, _ versions: Text) -> some View {
+    HStack(spacing: 12) {
+      Image(systemName: "arrow.down.circle.fill").font(.title2).foregroundStyle(.tint)
+        .accessibilityHidden(true)
+      VStack(alignment: .leading) {
+        Text(title).font(.subheadline.weight(.semibold))
+        versions.font(.footnote).foregroundStyle(.secondary)
+      }
+      .multilineTextAlignment(.leading)
+      Spacer(minLength: 0)
+    }
+    .padding(.leading, 14).padding(.vertical, 8)
+    .contentShape(.rect)
   }
 }

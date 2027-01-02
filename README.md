@@ -50,7 +50,7 @@ The name is a nod to it: *serra* is Italian for "greenhouse", which is what a gl
 - **Widget**: a small remote on the Home Screen, with power, volume and mute, and arrows in the medium size
 - **App lock**: optional, with Face ID, Touch ID or your iPhone's passcode
 - **iPhone Duo**: opened, the remote sits beside the TV’s inputs and apps, lists sit beside their pages, the tabs move to a column on the left, and everything stays clear of the fold
-- **App updates**: optionally, a notification when a new version of Serra is released
+- **App updates**: optionally, a notification and a badge on the icon when a new version of Serra is released
 - **Demo TV**: try the app without a TV
 
 <p align="center">
@@ -221,7 +221,7 @@ Serra was developed with AI, through [Bitrig](https://bitrig.com), under the str
 
 Serra doesn't collect any data and talks only to your TV. The one exception is optional: with **More → Settings → Check for Updates** on, or when you choose **Check Now**, it asks GitHub for its own latest release. Tokens and sign-in keys stay in the iPhone's keychain, and neither the dashboard's password nor the PIN of locked channels is saved.
 
-The connection to Glasshouse is plain HTTP, as with its web dashboard, so use Serra on a network you trust. When you check for a Glasshouse update, it's the TV that contacts GitHub.
+The connection to Glasshouse is plain HTTP, as with its web dashboard, so use Serra on a network you trust. Glasshouse updates are checked by the TV, which contacts GitHub: when you ask, and every hour while Serra is open if its automatic check is on.
 
 ## Support
 

@@ -7,6 +7,10 @@ struct RemoteView: View {
   @State private var isTyping = false
   @State private var showsMoreKeys = false
   @State private var presses = 0
+  @State private var isSettingVolume = false
+  @State private var isChoosingChannel = false
+  /// What is typed in either alert.
+  @State private var number = ""
 
   var body: some View {
     NavigationStack {
@@ -34,7 +38,21 @@ struct RemoteView: View {
       .sheet(isPresented: $isAdding) { AddTVView() }
       .sheet(isPresented: $isTyping) { KeyboardSheet() }
       .sheet(isPresented: $showsMoreKeys) { MoreKeysSheet() }
-      .sensoryFeedback(.impact(weight: .light), trigger: presses)
+      .alert("Volume", isPresented: $isSettingVolume) {
+        TextField(store.volume.map { "\(Int($0))" } ?? "", text: $number).keyboardType(.numberPad)
+        Button("Cancel", role: .cancel) {}
+        Button("Set") { setVolume() }.disabled(typedVolume == nil)
+      } message: {
+        Text("From 0 to 100.")
+      }
+      .alert("Channel Number", isPresented: $isChoosingChannel) {
+        TextField("Number", text: $number).keyboardType(.numberPad)
+        Button("Cancel", role: .cancel) {}
+        Button("Go") { goToChannel() }.disabled(typedChannel == nil)
+      } message: {
+        Text("Typed on the TV, as with the number keys of its remote.")
+      }
+      .sensoryFeedback(.impact(weight: .medium), trigger: presses)
     }
   }
 
@@ -121,6 +139,24 @@ struct RemoteView: View {
     store.key(key)
   }
 
+  private var typedVolume: Int? { Int(number).flatMap { (0...100).contains($0) ? $0 : nil } }
+
+  private func setVolume() {
+    guard let volume = typedVolume else { return }
+    presses += 1
+    store.run("volume", .number(Double(volume)), hold: "volume")
+  }
+
+  private var typedChannel: String? {
+    (1...4).contains(number.count) && number.allSatisfy { ("0"..."9").contains($0) } ? number : nil
+  }
+
+  private func goToChannel() {
+    guard let channel = typedChannel else { return }
+    presses += 1
+    store.type(channel: channel)
+  }
+
   private var powerButton: some View {
     Button("Power", systemImage: "power") {
       presses += 1
@@ -137,7 +173,10 @@ struct RemoteView: View {
       Text(store.nowShowing).font(.title3.weight(.semibold))
         .multilineTextAlignment(alignment == .leading ? .leading : .center)
       if store.isScreenOff {
-        Button("Turn Screen On") { store.run("screenOn") }.buttonStyle(.bordered).padding(.top, 6)
+        Button("Turn Screen On") {
+          presses += 1
+          store.run("screenOn")
+        }.buttonStyle(.bordered).padding(.top, 6)
       }
     }
     .accessibilityElement(children: .contain)
@@ -185,6 +224,7 @@ struct RemoteView: View {
     }
     .pickerStyle(.segmented)
     .frame(maxWidth: 260)
+    .sensoryFeedback(.selection, trigger: usesTouchpad)
   }
 
   @ViewBuilder private func directions(_ size: RemoteSize) -> some View {
@@ -214,16 +254,32 @@ struct RemoteView: View {
       RemoteKey("Back", systemImage: "arrow.uturn.backward") { press("back") }
       RemoteKey("Home", systemImage: "house.fill") { press("home") }
       RemoteKey("Settings", systemImage: "gearshape.fill") { press("settings") }
-      RemoteKey("Keyboard", systemImage: "keyboard") { isTyping = true }
+      RemoteKey("Keyboard", systemImage: "keyboard") {
+        presses += 1
+        isTyping = true
+      }
     }
   }
 
   private func rockers(_ size: RemoteSize) -> some View {
     HStack(spacing: 14) {
-      Rocker(title: store.volume.map { "\(Int($0))" } ?? String(localized: "Vol"),
-             up: ("Volume Up", "plus"), down: ("Volume Down", "minus")) { step in
+      Rocker(up: ("Volume Up", "plus"), down: ("Volume Down", "minus")) { step in
         presses += 1
         store.run("volumeStep", .number(Double(step)), quiet: true)
+      } middle: {
+        // Some sound outputs only go up and down.
+        if let volume = store.volume {
+          RockerValue("\(Int(volume))") {
+            presses += 1
+            number = ""
+            isSettingVolume = true
+          }
+          .accessibilityLabel("Volume")
+          .accessibilityValue("\(Int(volume))")
+          .accessibilityHint("Sets an exact volume")
+        } else {
+          Text("Vol").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary).accessibilityHidden(true)
+        }
       }
       VStack(spacing: size.spacing) {
         RemoteKey(store.isMuted ? "Unmute" : "Mute", systemImage: store.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill",
@@ -231,11 +287,22 @@ struct RemoteView: View {
           presses += 1
           store.run("mute", .bool(!store.isMuted), hold: "muted")
         }
-        RemoteKey("More Keys", systemImage: "circle.grid.3x3.fill") { showsMoreKeys = true }
+        RemoteKey("More Keys", systemImage: "circle.grid.3x3.fill") {
+          presses += 1
+          showsMoreKeys = true
+        }
       }
-      Rocker(title: String(localized: "Ch"), up: ("Channel Up", "chevron.up"), down: ("Channel Down", "chevron.down")) { step in
+      Rocker(up: ("Channel Up", "chevron.up"), down: ("Channel Down", "chevron.down")) { step in
         presses += 1
         store.run("channel", step > 0 ? "up" : "down", quiet: true)
+      } middle: {
+        RockerValue(String(localized: "Ch")) {
+          presses += 1
+          number = ""
+          isChoosingChannel = true
+        }
+        .accessibilityLabel("Channel Number")
+        .accessibilityHint("Goes to a channel by its number")
       }
     }
     .fixedSize(horizontal: false, vertical: true)
@@ -315,18 +382,17 @@ struct PressedStyle: ButtonStyle {
   }
 }
 
-private struct Rocker: View {
+private struct Rocker<Middle: View>: View {
   @Environment(\.remoteSize) private var size
-  let title: String
   let up: (LocalizedStringKey, String)
   let down: (LocalizedStringKey, String)
   let step: (Int) -> Void
+  @ViewBuilder let middle: Middle
 
   var body: some View {
     VStack(spacing: 0) {
       half(up, 1)
-      Text(title).font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(.secondary)
-        .accessibilityHidden(true)
+      middle
       half(down, -1)
     }
     // As tall as the two keys beside it, however large the text.
@@ -343,6 +409,30 @@ private struct Rocker: View {
     .buttonStyle(PressedStyle())
     .buttonRepeatBehavior(.enabled)
     .accessibilityLabel(side.0)
+  }
+}
+
+/// What a rocker changes, to tap and type instead.
+private struct RockerValue: View {
+  let title: String
+  let action: () -> Void
+
+  init(_ title: String, action: @escaping () -> Void) {
+    self.title = title
+    self.action = action
+  }
+
+  var body: some View {
+    Button(action: action) {
+      Text(title).font(.subheadline.weight(.semibold)).monospacedDigit()
+        .padding(.horizontal, 12).padding(.vertical, 3)
+        .frame(minWidth: 52)
+        .background(.fill.tertiary, in: .capsule)
+        // Easier to hit than the capsule alone.
+        .frame(maxWidth: .infinity, minHeight: 36)
+        .contentShape(.rect)
+    }
+    .buttonStyle(PressedStyle())
   }
 }
 
@@ -452,6 +542,7 @@ private struct KeyboardSheet: View {
   @Environment(TVStore.self) private var store
   @Environment(\.dismiss) private var dismiss
   @State private var text = ""
+  @State private var presses = 0
   @FocusState private var isFocused: Bool
 
   var body: some View {
@@ -467,8 +558,8 @@ private struct KeyboardSheet: View {
           Text("First select a text field on the TV.")
         }
         Section {
-          Button("Delete a Character", systemImage: "delete.left") { store.run("keyboardKey", "backspace") }
-          Button("Enter", systemImage: "return") { store.run("keyboardKey", "enter") }
+          Button("Delete a Character", systemImage: "delete.left") { press("backspace") }
+          Button("Enter", systemImage: "return") { press("enter") }
         }
       }
       .navigationTitle("Keyboard")
@@ -479,11 +570,18 @@ private struct KeyboardSheet: View {
         }
       }
       .onAppear { isFocused = true }
+      .sensoryFeedback(.impact(weight: .medium), trigger: presses)
     }
     .presentationDetents([.medium, .large])
   }
 
+  private func press(_ key: String) {
+    presses += 1
+    store.run("keyboardKey", .string(key))
+  }
+
   private func type() {
+    presses += 1
     let typed = String(text.prefix(500))
     Task {
       if await store.send("sendText", .string(typed)) { text = "" }
@@ -538,7 +636,7 @@ private struct MoreKeysSheet: View {
           Button("Close", systemImage: "xmark") { dismiss() }
         }
       }
-      .sensoryFeedback(.impact(weight: .light), trigger: presses)
+      .sensoryFeedback(.impact(weight: .medium), trigger: presses)
     }
     .presentationDetents([.medium, .large])
   }
