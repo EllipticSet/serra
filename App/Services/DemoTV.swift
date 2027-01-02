@@ -98,7 +98,7 @@ actor DemoTV {
     ["id": "color", "section": "picture", "group": "colour", "type": "number", "title": "Colour depth", "desc": "How strong the colours are.", "value": 55, "min": 0, "max": 100],
     ["id": "tint", "section": "picture", "group": "colour", "type": "number", "track": "tint", "title": "Tint", "desc": "Balance between red and green.", "value": 0, "min": -50, "max": 50],
     ["id": "sharpness", "section": "picture", "group": "clarity", "type": "number", "title": "Sharpness", "desc": "How crisp edges look.", "value": 10, "min": 0, "max": 50],
-    ["id": "motion", "section": "picture", "group": "motion", "type": "choice", "title": "TruMotion", "desc": "Smooths movement.", "value": "off", "choices": [["value": "off", "label": "Off"], ["value": "cinema", "label": "Cinematic"], ["value": "smooth", "label": "Smooth"]]],
+    ["id": "truMotionMode", "section": "picture", "group": "motion", "type": "choice", "title": "TruMotion", "desc": "Smooths movement.", "value": "off", "choices": [["value": "off", "label": "Off"], ["value": "cinema", "label": "Cinematic"], ["value": "smooth", "label": "Smooth"]]],
     ["id": "soundMode", "section": "sound", "type": "choice", "title": "Sound mode", "desc": "The TV speakers’ sound.", "value": "standard", "choices": [["value": "standard", "label": "Standard"], ["value": "movie", "label": "Cinema"], ["value": "music", "label": "Music"]]],
     ["id": "autoVolume", "section": "sound", "type": "switch", "title": "Auto volume", "desc": "Evens out loud and quiet channels.", "on": false],
     ["id": "audioBalance", "section": "sound", "type": "number", "title": "Balance", "desc": "Between the left and right speakers.", "value": 0, "min": -50, "max": 50],

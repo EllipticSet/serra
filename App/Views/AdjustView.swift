@@ -1,10 +1,30 @@
 import SwiftUI
 
-/// The everyday picture and sound controls, with the TV's full settings below.
+/// The everyday picture and sound controls, with the way to the TV's full settings.
 struct AdjustView: View {
   @Environment(TVStore.self) private var store
 
   @State private var page: Page?
+  @State private var common = Common()
+  @AppStorage("adjust.showsPicture") private var showsPicture = false
+  @AppStorage("adjust.showsSound") private var showsSound = false
+
+  /// The settings of LG's worth having at hand, as Glasshouse describes them.
+  private struct Common {
+    static let picture = ["contrast", "brightness", "color", "truMotionMode"]
+    static let sound = ["soundMode", "autoVolume", "supportATMOS"]
+
+    var tv: UUID?
+    var rows: [JSON] = []
+  }
+
+  /// What the rows depend on: when it changes, they are read again.
+  private struct CommonKey: Hashable {
+    var tv: UUID?
+    var isReady: Bool
+    var revision: Int
+    var showing: [JSON]
+  }
 
   /// The TV's full settings, by subject.
   private enum Page: CaseIterable {
@@ -54,19 +74,19 @@ struct AdjustView: View {
     ListAndPage(page: $page, first: store.isOnline ? .picture : nil) { page in
       WhenConnected {
         List(selection: page) {
-          Group {
+          Section {
             picture
             sound
-            sleep
+            sleep.disabled(isOff)
           }
-          .disabled(!store.canControl || !store.isAwake)
-          Section("All Settings") {
-            ForEach(Page.allCases, id: \.self) { page in
+          Section("More Settings") {
+            ForEach(Page.allCases.filter { $0 != .picture && $0 != .sound }, id: \.self) { page in
               NavigationLink(value: page) { Label(page.title, systemImage: page.symbol) }
             }
           }
         }
         .listStyle(.insetGrouped)
+        .task(id: commonKey) { await loadCommon() }
       }
       .navigationTitle("Adjust")
     } detail: { page in
@@ -74,9 +94,58 @@ struct AdjustView: View {
     }
   }
 
-  @ViewBuilder private var picture: some View {
+  private var isOff: Bool { !store.canControl || !store.isAwake }
+
+  private var commonKey: CommonKey {
+    let stats = store.stats
+    return CommonKey(tv: store.selectedID, isReady: store.isOnline && store.isAwake, revision: store.settingsRevision,
+                     showing: [stats["app_id"], stats["picture"]["mode_raw"], stats["picture"]["dynamicRange"], stats["sound"]["output_raw"]])
+  }
+
+  private func loadCommon() async {
+    guard let client = store.client, let tv = store.selectedID, store.isOnline, store.isAwake else { return }
+    async let picture = try? client.get("/api/picture", timeout: 15)
+    async let sound = try? client.get("/api/lgsettings", query: ["section": "sound"], timeout: 15)
+    let answers = await (picture, sound)
+    guard !Task.isCancelled, tv == store.selectedID else { return }
+    // One that failed leaves its rows as they were.
+    let old = common.tv == tv ? common.rows : []
+    let rows = (answers.0?["rows"].array ?? old.filter { Common.picture.contains($0["id"].string ?? "") })
+      + (answers.1?["rows"].array ?? old.filter { Common.sound.contains($0["id"].string ?? "") })
+    common = Common(tv: tv, rows: rows)
+  }
+
+  /// Those the TV has, in this order.
+  private func settings(_ ids: [String]) -> some View {
+    let rows = common.tv == store.selectedID ? common.rows : []
+    let shown = ids.filter { id in
+      rows.contains { $0["id"].string == id && ["switch", "choice", "number"].contains($0["type"].string ?? "") }
+    }
+    return ForEach(shown, id: \.self) { id in
+      SettingRow(row: rows.first { $0["id"].string == id } ?? .null, showsDetail: false) { row, key, value in
+        if let index = common.rows.firstIndex(where: { $0["id"] == row["id"] }) { common.rows[index][key] = value }
+        store.run("lgSetting", .object(["id": row["id"], key: value]))
+      }
+    }
+  }
+
+  private func link(_ title: LocalizedStringKey, to page: Page) -> some View {
+    NavigationLink(value: page) { Label(title, systemImage: page.symbol) }.id(page)
+  }
+
+  private var picture: some View {
+    let state = store.stats["picture"], mode = store.reading("pictureMode", state["mode_raw"])
+    return DisclosureGroup(isExpanded: $showsPicture) {
+      pictureControls.disabled(isOff)
+      link("All Picture Settings", to: .picture)
+    } label: {
+      LabeledContent("Picture", value: state["modes"].array.first { $0["value"] == mode }?["label"].string ?? mode.string ?? "")
+    }
+  }
+
+  @ViewBuilder private var pictureControls: some View {
     let state = store.stats["picture"]
-    Section {
+    Group {
       if let light = store.reading("backlight", state["backlight"]).double {
         TVSlider(title: store.isOLED ? Text("OLED Light") : Text("Backlight"), value: light, range: 0...100,
                  low: "sun.min", high: "sun.max.fill") {
@@ -95,18 +164,28 @@ struct AdjustView: View {
       ], store.reading("energySaving", state["energySaving"]).string ?? "off") {
         store.run("energySaving", .string($0), hold: "energySaving")
       }
+      settings(Common.picture)
       Button(store.isScreenOff ? "Turn Screen On" : "Turn Screen Off, Keep Sound", systemImage: store.isScreenOff ? "sun.max.fill" : "moon.fill") {
         store.run(store.isScreenOff ? "screenOn" : "screenOff")
       }
-    } header: {
-      Text("Picture")
-    } footer: {
-      if let range = state["dynamicRange"].string { Text("Now showing \(range).") }
+      if let range = state["dynamicRange"].string {
+        Text("Now showing \(range).").font(.footnote).foregroundStyle(.secondary)
+      }
     }
   }
 
   private var sound: some View {
-    Section("Sound") {
+    let state = store.stats["sound"], output = store.reading("soundOutput", state["output_raw"])
+    return DisclosureGroup(isExpanded: $showsSound) {
+      soundControls.disabled(isOff)
+      link("All Sound Settings", to: .sound)
+    } label: {
+      LabeledContent("Sound", value: state["outputs"].array.first { $0["id"] == output }?["name"].string ?? state["output"].string ?? "")
+    }
+  }
+
+  private var soundControls: some View {
+    Group {
       if let volume = store.volume {
         TVSlider(title: Text("Volume"), value: volume, range: 0...100, low: "speaker.fill", high: "speaker.wave.3.fill") {
           store.run("volume", .number($0), hold: "volume")
@@ -121,18 +200,17 @@ struct AdjustView: View {
       } else if let output = store.stats["sound"]["output"].string {
         LabeledContent("Output", value: output)
       }
+      settings(Common.sound)
     }
   }
 
   private var sleep: some View {
-    Section {
-      let minutes = [10, 30, 60, 90, 120].map { count in
-        ("\(count)", Duration.seconds(count * 60).formatted(.units(allowed: [.hours, .minutes], width: .wide)))
-      }
-      let current = store.reading("sleepTimer", store.stats["sleepTimer"])
-      picker("Sleep Timer", [("off", String(localized: "Off"))] + minutes, current.string ?? current.int.map(String.init) ?? "off") {
-        store.run("sleepTimer", .string($0), hold: "sleepTimer")
-      }
+    let minutes = [10, 30, 60, 90, 120].map { count in
+      ("\(count)", Duration.seconds(count * 60).formatted(.units(allowed: [.hours, .minutes], width: .wide)))
+    }
+    let current = store.reading("sleepTimer", store.stats["sleepTimer"])
+    return picker("Sleep Timer", [("off", String(localized: "Off"))] + minutes, current.string ?? current.int.map(String.init) ?? "off") {
+      store.run("sleepTimer", .string($0), hold: "sleepTimer")
     }
   }
 

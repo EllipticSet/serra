@@ -28,12 +28,7 @@ struct TVSettingsView: View {
         Section {
           Button("Reset This Picture Mode…", role: .destructive) { isResetting = true }
             .alert("Reset this picture mode?", isPresented: $isResetting) {
-              Button("Reset", role: .destructive) {
-                Task {
-                  await store.send("pictureReset")
-                  await load()
-                }
-              }
+              Button("Reset", role: .destructive) { store.run("pictureReset") }
               Button("Cancel", role: .cancel) {}
             } message: {
               Text("Its settings go back to LG’s defaults for what is on screen.")
@@ -55,7 +50,8 @@ struct TVSettingsView: View {
     .navigationTitle(title)
     .navigationBarTitleDisplayMode(.inline)
     .refreshable { await load() }
-    .task { await load() }
+    // Again after each change, made here or in Adjust.
+    .task(id: store.settingsRevision) { await load() }
   }
 
   private static let headings: [String: LocalizedStringKey] = [
@@ -100,15 +96,14 @@ struct TVSettingsView: View {
 
   private func set(_ row: JSON, _ key: String, _ value: JSON) {
     if let index = rows?.firstIndex(where: { $0["id"] == row["id"] }) { rows?[index][key] = value }
-    Task {
-      await store.send("lgSetting", .object(["id": row["id"], key: value]))
-      await load()
-    }
+    store.run("lgSetting", .object(["id": row["id"], key: value]))
   }
 }
 
-private struct SettingRow: View {
+/// One of LG's settings, with the control its type asks for.
+struct SettingRow: View {
   let row: JSON
+  var showsDetail = true
   let set: (JSON, String, JSON) -> Void
 
   var body: some View {
@@ -132,7 +127,7 @@ private struct SettingRow: View {
           set(row, "value", .number($0))
         }
       }
-      if let detail = row["desc"].string {
+      if showsDetail, let detail = row["desc"].string {
         Text(detail).font(.footnote).foregroundStyle(.secondary)
       }
       if row["active"].bool == false {

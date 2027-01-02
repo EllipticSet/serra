@@ -119,10 +119,13 @@
     "All OLED Settings" : {
 
     },
+    "All Picture Settings" : {
+
+    },
     "All Privacy Settings" : {
 
     },
-    "All Settings" : {
+    "All Sound Settings" : {
 
     },
     "All System Settings" : {
@@ -750,6 +753,9 @@
 
     },
     "More Keys" : {
+
+    },
+    "More Settings" : {
 
     },
     "Motion" : {

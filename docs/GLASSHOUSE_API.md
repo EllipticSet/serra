@@ -357,6 +357,8 @@ Movement and scrolling can travel in the same message.
 - `GET /api/picture`: the picture settings.
 - `GET /api/lgsettings?section=<names>`: the others, with the sections separated by commas. Serra asks for `sound,equaliser`, `game`, `hdmi`, `devices`, `timers`, `subtitles,accessibility` and `pointer`.
 
+Adjust reads `/api/picture` and the `sound` section too, for the settings it shows itself: `contrast`, `brightness`, `color`, `truMotionMode`, `soundMode`, `autoVolume` and `supportATMOS`.
+
 Both wait 15 seconds and answer with `rows[]`, from which Serra draws the page:
 
 | Field | Use |

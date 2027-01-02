@@ -35,6 +35,8 @@ final class TVStore {
   private(set) var inputs: [AppItem] = []
   private(set) var client: TVClient?
   private(set) var pointer: PointerLink?
+  /// Goes up after each change to LG's settings, for the pages that show them to read them again.
+  private(set) var settingsRevision = 0
   /// The last command the TV refused, shown as an alert.
   var failure: String?
 
@@ -402,6 +404,8 @@ final class TVStore {
   func send(_ action: String, _ value: JSON = nil, hold: String? = nil, holding: JSON? = nil, quiet: Bool = false,
             timeout: TimeInterval = 15) async -> Bool {
     guard let client else { return false }
+    // Even if refused, since the control has already moved.
+    defer { if action == "lgSetting" || action == "pictureReset" { settingsRevision += 1 } }
     let shown = holding ?? value, isSlow = timeout > 15
     if let hold { held[hold] = (shown, .now + (isSlow ? timeout : 6)) }
     do {

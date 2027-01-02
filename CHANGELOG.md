@@ -6,11 +6,13 @@
 - **Remote**: tap the volume number to type the volume you want, or **Ch** to type a channel number.
 - **Remote**: the update notice at the top also shows new versions of Serra, together with those of Glasshouse.
 - The app's icon shows a badge with the updates waiting, for Serra and Glasshouse. It needs **Check for Updates** on, in Settings.
+- **Adjust**: contrast, black level, colour and TruMotion under Picture, and sound mode, automatic volume and Dolby Atmos under Sound, if the TV has them.
 - **More**: Glasshouse Update links to the release on GitHub.
 - **More**: a progress bar while an update of Glasshouse is downloaded and installed, until it has restarted.
 - Haptic feedback when an update of Glasshouse starts and finishes, and when the TV doesn’t do what it was asked.
 
 ### Changed
+- **Adjust**: Picture and Sound are rows that expand in place, each with its current value and, at the end, the way to all of its settings.
 - **Remote**: haptic feedback is firmer, and the keys that lacked it now have it.
 - New versions of Glasshouse show sooner: while Serra is open, the TV looks for them every hour instead of about once a day, if its automatic check is on.
 
